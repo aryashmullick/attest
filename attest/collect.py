@@ -57,7 +57,7 @@ def run_command(cmd_list):
         result = subprocess.run(cmd_list,capture_output=True,text=True)
         data["stdout"] = result.stdout
         data["status"] = "ok"
-        data["returncode"] = result.returncode
+        data["returncode"] = result.returncode # type: ignore
         if result.returncode == 0:
             data["stderr"] = result.stderr
         else:

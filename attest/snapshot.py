@@ -17,3 +17,28 @@ def get_sshd_settings(snapshot):
                 continue
             data[spl[0]] = spl[1]
     return data
+
+def get_passwd_accounts(snapshot):
+    passwd_data = snapshot.get("files", {}).get("/etc/passwd",{})
+    content: str|None = None
+    if passwd_data.get("status") == "ok":
+        content = passwd_data.get("content")
+    else:
+        return None
+    data = []
+    if content:
+        for x in content.split("\n"):
+            spl = x.split(":")
+            if len(spl) <= 2:
+                continue
+            data.append({"name":spl[0],"uid":spl[2]})
+    return data
+
+def get_shadow(snapshot):
+    shadow_data = snapshot.get("shadow",{})
+    accounts: dict | None = None
+    if shadow_data.get("status") == "ok":
+        accounts = shadow_data.get("accounts")
+    else:
+        return None
+    return accounts
