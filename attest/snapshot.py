@@ -105,3 +105,26 @@ def get_sudoers_data(snapshot):
                 return None
             file_entries[posixpath.join("/etc/sudoers.d", f)] = f_clean_data
     return file_entries
+
+def get_file_meta(snapshot, path):
+    file_data = snapshot.get("files",{}).get(path,{})
+    if "mode" in file_data:
+        return {"mode":file_data.get("mode"),"owner":file_data.get("owner")}
+    return None
+
+
+def get_command(snapshot, cmd_string):
+    cmd_data = snapshot.get("commands",{}).get(cmd_string,{})
+    if cmd_data.get("status") == "ok":
+        return cmd_data
+    else:
+        return None
+
+def get_apt_config(snapshot,path):
+    config = get_config_values(snapshot,path)
+    if not config:  
+        return config
+    data = {}
+    for k,v in config.items():
+        data[k.strip("\";")] = v.strip("\";")
+    return data
