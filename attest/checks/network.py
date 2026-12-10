@@ -1,6 +1,34 @@
-from attest.snapshot import load_snapshot, get_command_values
+import ipaddress
+
+from attest.snapshot import load_snapshot, get_command_values, get_listening_ports
 
 SYSCTL_COMMAND = "sysctl net.ipv4.tcp_syncookies net.ipv4.ip_forward"
+UFW_COMMAND = "ufw status verbose"
+SS_COMMAND = "ss -tlnp"
+ALLOWED_PORTS = {"22"}
+
+def check_net_01(data):
+    if not data:
+        return {"id":"NET-01","status":"error"}
+    if data.get("Status") == "active" and data.get("Default") and ('deny (incoming)' in data.get("Default") or 'reject (incoming)' in data.get("Default")):
+        return {"id":"NET-01","status":"pass"}
+    else:
+        return {"id":"NET-01","status":"fail"}
+
+
+def is_loopback(address):
+    try:
+        return ipaddress.ip_address(address).is_loopback
+    except ValueError:
+        return False  
+
+def check_net_02(data):
+    if data is None:
+        return {"id":"NET-02","status":"error"}
+    for p in data:
+        if not is_loopback(p["address"]) and p["port"] not in ALLOWED_PORTS:
+            return {"id":"NET-02","status":"fail"}
+    return {"id":"NET-02","status":"pass"}
 
 def check_net_03(data):
     if not data:
@@ -10,7 +38,10 @@ def check_net_03(data):
     else:
         return {"id":"NET-03","status":"fail"}
 
+
 if __name__ == "__main__":
     for name in ["weak", "hardened"]:
         snap = load_snapshot(f"samples/{name}.json")
         print(name, check_net_03(get_command_values(snap, SYSCTL_COMMAND, "=")))
+        print(name, check_net_01(get_command_values(snap,UFW_COMMAND,":")))
+        print(name, check_net_02(get_listening_ports(snap, SS_COMMAND)))

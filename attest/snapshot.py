@@ -127,6 +127,25 @@ def get_command_values(snapshot, cmd_string, sep=None):
         return None
     return _parse_key_values(cmd.get("stdout"), sep)
 
+def get_listening_ports(snapshot, cmd_string):
+    cmd = get_command(snapshot, cmd_string)
+    if cmd is None or cmd.get("returncode") != 0:
+        return None
+    lines = (cmd.get("stdout") or "").split("\n")
+    if not lines[0].startswith("State"):
+        return None  
+    ports = []
+    for line in lines[1:]:
+        parts = line.split()
+        if len(parts) < 4 or parts[0] != "LISTEN":
+            continue
+        local = parts[3].rsplit(":", 1)  
+        if len(local) != 2:
+            continue
+        address = local[0].split("%")[0].strip("[]")
+        ports.append({"address": address, "port": local[1]})
+    return ports
+
 def get_apt_config(snapshot,path):
     config = get_config_values(snapshot,path)
     if not config:  
