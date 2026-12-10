@@ -43,19 +43,10 @@ def get_shadow(snapshot):
         return None
     return accounts
 
-def get_config_values(snapshot, path, sep = None):
-    file_data = snapshot.get("files",{}).get(path,{})
-    content : str | None = None
-    if file_data.get("status") == "ok":
-        content = file_data.get("content")
-    elif file_data.get("status") == "not found":
-        return {}
-    else:
-        return None
-
+def _parse_key_values(text, sep=None):
     data = {}
-    if content:
-        for x in content.split("\n"):
+    if text:
+        for x in text.split("\n"):
             x = x.strip()
             if x.startswith("#") or len(x) == 0:
                 continue
@@ -64,6 +55,15 @@ def get_config_values(snapshot, path, sep = None):
                 continue
             data[spl[0].strip()]=spl[1].strip()
     return data
+
+def get_config_values(snapshot, path, sep = None):
+    file_data = snapshot.get("files",{}).get(path,{})
+    if file_data.get("status") == "ok":
+        return _parse_key_values(file_data.get("content"), sep)
+    elif file_data.get("status") == "not found":
+        return {}
+    else:
+        return None
 
 
 def _sudoers_file_read_helper(snapshot,f):
@@ -120,6 +120,13 @@ def get_command(snapshot, cmd_string):
     else:
         return None
 
+def get_command_values(snapshot, cmd_string, sep=None):
+    """Like get_config_values, but for a command's output. None if the command didn't run cleanly."""
+    cmd = get_command(snapshot, cmd_string)
+    if cmd is None or cmd.get("returncode") != 0:
+        return None
+    return _parse_key_values(cmd.get("stdout"), sep)
+
 def get_apt_config(snapshot,path):
     config = get_config_values(snapshot,path)
     if not config:  
@@ -128,3 +135,5 @@ def get_apt_config(snapshot,path):
     for k,v in config.items():
         data[k.strip("\";")] = v.strip("\";")
     return data
+
+

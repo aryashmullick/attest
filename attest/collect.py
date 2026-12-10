@@ -3,11 +3,8 @@ import json
 import os
 import socket
 import subprocess
-from typing import Any
 import pwd
 
-from attest.checks.ssh import SSH_CHECKS, check_setting_equals, check_ssh_04
-from attest.snapshot import get_sshd_settings
 
 META = ["/etc/shadow"]
 
