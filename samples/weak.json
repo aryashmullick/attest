@@ -1,0 +1,3 @@
+{
+  "sshd_settings": "permitrootlogin yes\npasswordauthentication yes\npermitemptypasswords yes\nmaxauthtries 6\n"
+}
