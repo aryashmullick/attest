@@ -1,5 +1,5 @@
 from attest.checks.ssh import SSH_CHECKS, check_setting_equals, check_ssh_04
-from attest.snapshot import get_sshd_settings, load_snapshot
+from attest.snapshot import get_config_values, get_sshd_settings, load_snapshot
 
 
 def snapshot_with_sshd_output(text):
@@ -90,3 +90,58 @@ def test_hardened_sample_passes_every_ssh_check():
     snapshot = load_snapshot("samples/hardened.json")
     statuses = run_all_ssh_checks(get_sshd_settings(snapshot))
     assert statuses == {"SSH-01": "pass", "SSH-02": "pass", "SSH-03": "pass", "SSH-04": "pass"}
+
+
+# ---------- Config files (login.defs style and key = value style) ----------
+
+def snapshot_with_file(path, content):
+    return {"files": {path: {"status": "ok", "content": content, "mode": "0644", "owner": "root"}}}
+
+
+def test_whitespace_style_reads_key_and_value():
+    snapshot = snapshot_with_file("/etc/login.defs", "PASS_MAX_DAYS\t90\nUMASK 022\n")
+    assert get_config_values(snapshot, "/etc/login.defs") == {"PASS_MAX_DAYS": "90", "UMASK": "022"}
+
+
+def test_comments_are_ignored_even_when_indented():
+    snapshot = snapshot_with_file("/etc/login.defs", "# PASS_MAX_DAYS 90\n   # PASS_MAX_DAYS 30\nPASS_MAX_DAYS 99999\n")
+    assert get_config_values(snapshot, "/etc/login.defs") == {"PASS_MAX_DAYS": "99999"}
+
+
+def test_whitespace_style_keeps_a_value_that_contains_equals():
+    snapshot = snapshot_with_file("/etc/login.defs", "ENV_PATH\tPATH=/usr/local/bin:/usr/bin\n")
+    assert get_config_values(snapshot, "/etc/login.defs") == {"ENV_PATH": "PATH=/usr/local/bin:/usr/bin"}
+
+
+def test_equals_style_strips_spaces_around_key_and_value():
+    snapshot = snapshot_with_file("/etc/security/pwquality.conf", "minlen = 14\n")
+    assert get_config_values(snapshot, "/etc/security/pwquality.conf", sep="=") == {"minlen": "14"}
+
+
+def test_equals_style_without_spaces():
+    snapshot = snapshot_with_file("/etc/security/pwquality.conf", "minlen=14\n")
+    assert get_config_values(snapshot, "/etc/security/pwquality.conf", sep="=") == {"minlen": "14"}
+
+
+def test_equals_style_splits_only_on_the_first_equals():
+    snapshot = snapshot_with_file("/etc/security/pwquality.conf", "badwords = a=b\n")
+    assert get_config_values(snapshot, "/etc/security/pwquality.conf", sep="=") == {"badwords": "a=b"}
+
+
+def test_equals_style_skips_lines_without_equals():
+    snapshot = snapshot_with_file("/etc/security/pwquality.conf", "enforce_for_root\nminlen = 14\n")
+    assert get_config_values(snapshot, "/etc/security/pwquality.conf", sep="=") == {"minlen": "14"}
+
+
+def test_config_file_not_found_gives_empty_settings():
+    snapshot = {"files": {"/etc/security/pwquality.conf": {"status": "not found"}}}
+    assert get_config_values(snapshot, "/etc/security/pwquality.conf", sep="=") == {}
+
+
+def test_config_file_unreadable_gives_none():
+    snapshot = {"files": {"/etc/login.defs": {"status": "permission denied"}}}
+    assert get_config_values(snapshot, "/etc/login.defs") is None
+
+
+def test_config_file_never_collected_gives_none():
+    assert get_config_values({}, "/etc/login.defs") is None

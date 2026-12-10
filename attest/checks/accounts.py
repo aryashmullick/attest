@@ -1,4 +1,7 @@
-from attest.snapshot import load_snapshot, get_passwd_accounts, get_shadow
+from attest.snapshot import load_snapshot, get_passwd_accounts, get_shadow, get_config_values
+
+MAX_PASSWORD_DAYS = 365
+MIN_PASSWORD_LENGTH = 14
 
 def check_acc_01(data):
     if data is None:
@@ -24,10 +27,33 @@ def check_acc_02(data):
         return {"id":"ACC-02","status":"fail"}
     return {"id":"ACC-02","status":"pass"}
 
+def check_acc_03(data):
+    if data is None:
+        return {"id":"ACC-03","status":"error"}
+    if "PASS_MAX_DAYS" not in data:
+        return {"id":"ACC-03","status":"fail"}
+    if data["PASS_MAX_DAYS"].isdigit() and int(data["PASS_MAX_DAYS"]) <= MAX_PASSWORD_DAYS:
+        return {"id":"ACC-03","status":"pass"}
+    return {"id":"ACC-03","status":"fail"}
+
+def check_acc_04(data):
+    if data is None:
+        return {"id":"ACC-04","status":"error"}
+    if "minlen" not in data:
+        return {"id":"ACC-04","status":"fail"}
+    if data["minlen"].isdigit() and int(data["minlen"]) >= MIN_PASSWORD_LENGTH:
+        return {"id":"ACC-04","status":"pass"}
+    return {"id":"ACC-04","status":"fail"}
+
+
 
 if __name__ == "__main__":
     snap = load_snapshot("samples/weak.json")
     passwd_data = get_passwd_accounts(snap)
     shadow_data = get_shadow(snap)
+    login_defs_data = get_config_values(snap,"/etc/login.defs")
+    pwquality_data = get_config_values(snap,"/etc/security/pwquality.conf",sep="=")
     assert check_acc_01(passwd_data)["status"] != "pass"
     assert check_acc_02(shadow_data)["status"] != "pass"
+    assert check_acc_03(login_defs_data)["status"] != "pass"
+    assert check_acc_04(pwquality_data)["status"] != "pass"

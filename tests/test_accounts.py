@@ -1,5 +1,5 @@
-from attest.checks.accounts import check_acc_01, check_acc_02
-from attest.snapshot import get_passwd_accounts, get_shadow, load_snapshot
+from attest.checks.accounts import check_acc_01, check_acc_02, check_acc_03, check_acc_04
+from attest.snapshot import get_config_values, get_passwd_accounts, get_shadow, load_snapshot
 
 
 def snapshot_with_passwd(content):
@@ -124,3 +124,112 @@ def test_weak_sample_fails_acc_02():
 
 def test_hardened_sample_passes_acc_02():
     assert acc_02_status(load_snapshot("samples/hardened.json")) == "pass"
+
+
+# ---------- ACC-03: passwords expire (PASS_MAX_DAYS in /etc/login.defs) ----------
+
+def acc_03_status(snapshot):
+    return check_acc_03(get_config_values(snapshot, "/etc/login.defs"))["status"]
+
+
+def login_defs(content):
+    return {"files": {"/etc/login.defs": {"status": "ok", "content": content}}}
+
+
+def test_password_expiry_within_limit_passes():
+    assert acc_03_status(login_defs("PASS_MAX_DAYS 90\n")) == "pass"
+
+
+def test_password_expiry_exactly_at_limit_passes():
+    assert acc_03_status(login_defs("PASS_MAX_DAYS 365\n")) == "pass"
+
+
+def test_password_expiry_one_day_over_limit_fails():
+    assert acc_03_status(login_defs("PASS_MAX_DAYS 366\n")) == "fail"
+
+
+def test_ubuntu_default_never_expire_fails():
+    assert acc_03_status(login_defs("PASS_MAX_DAYS\t99999\n")) == "fail"
+
+
+def test_commented_out_good_value_does_not_count():
+    assert acc_03_status(login_defs("# PASS_MAX_DAYS 90\nPASS_MAX_DAYS 99999\n")) == "fail"
+
+
+def test_setting_missing_means_default_applies_so_fails():
+    assert acc_03_status(login_defs("UMASK 022\n")) == "fail"
+
+
+def test_non_number_expiry_fails():
+    assert acc_03_status(login_defs("PASS_MAX_DAYS abc\n")) == "fail"
+
+
+def test_login_defs_not_found_fails():
+    assert acc_03_status({"files": {"/etc/login.defs": {"status": "not found"}}}) == "fail"
+
+
+def test_login_defs_unreadable_is_an_error():
+    snapshot = {"files": {"/etc/login.defs": {"status": "permission denied"}}}
+    assert check_acc_03(get_config_values(snapshot, "/etc/login.defs")) == {"id": "ACC-03", "status": "error"}
+
+
+def test_weak_sample_fails_acc_03():
+    assert acc_03_status(load_snapshot("samples/weak.json")) == "fail"
+
+
+def test_hardened_sample_passes_acc_03():
+    assert acc_03_status(load_snapshot("samples/hardened.json")) == "pass"
+
+
+# ---------- ACC-04: minimum password length (minlen in pwquality.conf) ----------
+
+PWQUALITY = "/etc/security/pwquality.conf"
+
+
+def acc_04_status(snapshot):
+    return check_acc_04(get_config_values(snapshot, PWQUALITY, sep="="))["status"]
+
+
+def pwquality(content):
+    return {"files": {PWQUALITY: {"status": "ok", "content": content}}}
+
+
+def test_minlen_at_limit_passes():
+    assert acc_04_status(pwquality("minlen = 14\n")) == "pass"
+
+
+def test_minlen_above_limit_passes():
+    assert acc_04_status(pwquality("minlen=20\n")) == "pass"
+
+
+def test_minlen_one_below_limit_fails():
+    assert acc_04_status(pwquality("minlen = 13\n")) == "fail"
+
+
+def test_commented_out_minlen_does_not_count():
+    assert acc_04_status(pwquality("# minlen = 14\nminlen = 6\n")) == "fail"
+
+
+def test_minlen_missing_fails():
+    assert acc_04_status(pwquality("enforce_for_root\n")) == "fail"
+
+
+def test_non_number_minlen_fails():
+    assert acc_04_status(pwquality("minlen = abc\n")) == "fail"
+
+
+def test_pwquality_not_installed_fails():
+    assert acc_04_status({"files": {PWQUALITY: {"status": "not found"}}}) == "fail"
+
+
+def test_pwquality_unreadable_is_an_error():
+    snapshot = {"files": {PWQUALITY: {"status": "permission denied"}}}
+    assert check_acc_04(get_config_values(snapshot, PWQUALITY, sep="=")) == {"id": "ACC-04", "status": "error"}
+
+
+def test_weak_sample_fails_acc_04():
+    assert acc_04_status(load_snapshot("samples/weak.json")) == "fail"
+
+
+def test_hardened_sample_passes_acc_04():
+    assert acc_04_status(load_snapshot("samples/hardened.json")) == "pass"
