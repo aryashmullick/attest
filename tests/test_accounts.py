@@ -1,5 +1,5 @@
-from attest.checks.accounts import check_acc_01, check_acc_02, check_acc_03, check_acc_04
-from attest.snapshot import get_config_values, get_passwd_accounts, get_shadow, load_snapshot
+from attest.checks.accounts import check_acc_01, check_acc_02, check_acc_03, check_acc_04, check_acc_05
+from attest.snapshot import get_config_values, get_passwd_accounts, get_shadow, get_sudoers_data, load_snapshot
 
 
 def snapshot_with_passwd(content):
@@ -233,3 +233,85 @@ def test_weak_sample_fails_acc_04():
 
 def test_hardened_sample_passes_acc_04():
     assert acc_04_status(load_snapshot("samples/hardened.json")) == "pass"
+
+
+# ---------- ACC-05: no passwordless sudo (sudoers + sudoers.d) ----------
+
+MAIN_SUDOERS = "Defaults env_reset\nroot ALL=(ALL:ALL) ALL\n%sudo ALL=(ALL:ALL) ALL\n@includedir /etc/sudoers.d\n"
+
+
+def sudo_snapshot(main=MAIN_SUDOERS, dropins=None, dir_status="ok"):
+    """Main /etc/sudoers plus drop-in files {name: content} listed in /etc/sudoers.d."""
+    dropins = dropins or {}
+    files = {"/etc/sudoers": {"status": "ok", "content": main}}
+    for name, content in dropins.items():
+        files["/etc/sudoers.d/" + name] = {"status": "ok", "content": content}
+    listing = {"status": dir_status, "entries": list(dropins)} if dir_status == "ok" else {"status": dir_status}
+    return {"files": files, "dirs": {"/etc/sudoers.d": listing}}
+
+
+def acc_05_status(snapshot):
+    return check_acc_05(get_sudoers_data(snapshot))["status"]
+
+
+def test_normal_sudo_rules_pass():
+    assert acc_05_status(sudo_snapshot()) == "pass"
+
+
+def test_nopasswd_in_a_dropin_file_fails():
+    snapshot = sudo_snapshot(dropins={"90-deploy": "deploy ALL=(ALL) NOPASSWD: ALL\n"})
+    assert acc_05_status(snapshot) == "fail"
+
+
+def test_nopasswd_in_the_main_file_fails():
+    snapshot = sudo_snapshot(main=MAIN_SUDOERS + "alice ALL=(ALL) NOPASSWD: ALL\n")
+    assert acc_05_status(snapshot) == "fail"
+
+
+def test_nopasswd_for_a_single_command_still_fails():
+    snapshot = sudo_snapshot(dropins={"backup": "backup ALL=(root) NOPASSWD: /usr/bin/rsync\n"})
+    assert acc_05_status(snapshot) == "fail"
+
+
+def test_nopasswd_only_in_a_comment_passes():
+    snapshot = sudo_snapshot(dropins={"README": "# Never use NOPASSWD here.\n"})
+    assert acc_05_status(snapshot) == "pass"
+
+
+def test_no_sudoers_d_folder_judges_the_main_file_alone():
+    assert acc_05_status(sudo_snapshot(dir_status="not found")) == "pass"
+
+
+def test_sudoers_d_not_listable_is_an_error():
+    assert acc_05_status(sudo_snapshot(dir_status="permission denied")) == "error"
+
+
+def test_main_sudoers_unreadable_is_an_error():
+    snapshot = sudo_snapshot()
+    snapshot["files"]["/etc/sudoers"] = {"status": "permission denied"}
+    assert check_acc_05(get_sudoers_data(snapshot)) == {"id": "ACC-05", "status": "error"}
+
+
+def test_listed_dropin_that_could_not_be_read_is_an_error_not_a_pass():
+    snapshot = sudo_snapshot(dropins={"90-deploy": "deploy ALL=(ALL) NOPASSWD: ALL\n"})
+    snapshot["files"]["/etc/sudoers.d/90-deploy"] = {"status": "permission denied"}
+    assert acc_05_status(snapshot) == "error"
+
+
+def test_listed_dropin_missing_from_files_is_an_error_not_a_pass():
+    snapshot = sudo_snapshot(dropins={"90-deploy": "x"})
+    del snapshot["files"]["/etc/sudoers.d/90-deploy"]
+    assert acc_05_status(snapshot) == "error"
+
+
+def test_sudoers_data_is_keyed_by_full_linux_paths():
+    data = get_sudoers_data(sudo_snapshot(dropins={"90-deploy": "deploy ALL=(ALL) NOPASSWD: ALL\n"}))
+    assert list(data) == ["/etc/sudoers", "/etc/sudoers.d/90-deploy"]
+
+
+def test_weak_sample_fails_acc_05():
+    assert acc_05_status(load_snapshot("samples/weak.json")) == "fail"
+
+
+def test_hardened_sample_passes_acc_05():
+    assert acc_05_status(load_snapshot("samples/hardened.json")) == "pass"

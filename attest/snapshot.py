@@ -1,4 +1,5 @@
 import json
+import posixpath  # snapshot paths are always Linux paths, whatever OS reads the snapshot
 def load_snapshot(path):
     with open(path,"r") as f:
         return json.load(f)
@@ -63,3 +64,44 @@ def get_config_values(snapshot, path, sep = None):
                 continue
             data[spl[0].strip()]=spl[1].strip()
     return data
+
+
+def _sudoers_file_read_helper(snapshot,f):
+    file_data = snapshot.get("files",{}).get(f,{})
+    data = []
+    content : str | None = None
+    if file_data.get("status") == "ok":
+        content = file_data.get("content")
+    elif file_data.get("status") == "not found":
+        return None
+    else:
+        return None
+    if content:
+        for x in content.split("\n"):
+            x = x.strip()
+            if x.startswith("#") or len(x) == 0:
+                continue
+            data.append(x)
+    return data
+
+def get_sudoers_data(snapshot):
+    dir_data = snapshot.get("dirs",{}).get("/etc/sudoers.d",{})
+    entries : list | None = None
+    if dir_data.get("status") == "ok":
+        entries = dir_data.get("entries")
+    elif dir_data.get("status") == "not found":
+        pass
+    else:
+        return None
+
+    sudoers= _sudoers_file_read_helper(snapshot,"/etc/sudoers")
+    if sudoers is None:
+        return None
+    file_entries = {"/etc/sudoers":sudoers}
+    if entries:
+        for f in entries:
+            f_clean_data = _sudoers_file_read_helper(snapshot,posixpath.join("/etc/sudoers.d", f))
+            if f_clean_data is None:
+                return None
+            file_entries[posixpath.join("/etc/sudoers.d", f)] = f_clean_data
+    return file_entries

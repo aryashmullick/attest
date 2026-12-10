@@ -1,4 +1,4 @@
-from attest.snapshot import load_snapshot, get_passwd_accounts, get_shadow, get_config_values
+from attest.snapshot import load_snapshot, get_passwd_accounts, get_shadow, get_config_values, get_sudoers_data
 
 MAX_PASSWORD_DAYS = 365
 MIN_PASSWORD_LENGTH = 14
@@ -45,6 +45,17 @@ def check_acc_04(data):
         return {"id":"ACC-04","status":"pass"}
     return {"id":"ACC-04","status":"fail"}
 
+def check_acc_05(data):
+    if data is None:
+        return  {"id":"ACC-05","status":"error"}
+    for f, lines in data.items():
+        for l in lines:
+            if "NOPASSWD" in l:
+                return {"id":"ACC-05","status":"fail"}
+    return {"id":"ACC-05","status":"pass"}
+    
+                
+
 
 
 if __name__ == "__main__":
@@ -53,7 +64,10 @@ if __name__ == "__main__":
     shadow_data = get_shadow(snap)
     login_defs_data = get_config_values(snap,"/etc/login.defs")
     pwquality_data = get_config_values(snap,"/etc/security/pwquality.conf",sep="=")
+    sudoers_data = get_sudoers_data(snap)
     assert check_acc_01(passwd_data)["status"] != "pass"
     assert check_acc_02(shadow_data)["status"] != "pass"
     assert check_acc_03(login_defs_data)["status"] != "pass"
     assert check_acc_04(pwquality_data)["status"] != "pass"
+    assert check_acc_05(sudoers_data)["status"] != "pass"
+    
