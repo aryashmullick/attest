@@ -1,3 +1,99 @@
 {
-  "sshd_settings": "permitrootlogin no\npasswordauthentication no\npermitemptypasswords no\nmaxauthtries 4\n"
+  "meta": {
+    "hostname": "hardened-sample",
+    "timestamp": "2026-12-12T09:00:00",
+    "note": "Synthetic snapshot of a well configured server. Every core check should pass."
+  },
+  "files": {
+    "/etc/passwd": {
+      "status": "ok",
+      "content": "root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin\nsshd:x:105:65534::/run/sshd:/usr/sbin/nologin\nalice:x:1000:1000:Alice:/home/alice:/bin/bash\n",
+      "mode": "0644",
+      "owner": "root"
+    },
+    "/etc/shadow": {
+      "status": "meta only",
+      "mode": "0640",
+      "owner": "root"
+    },
+    "/etc/login.defs": {
+      "status": "ok",
+      "content": "# Password aging controls:\n#\tPASS_MAX_DAYS\tMaximum number of days a password may be used.\nPASS_MAX_DAYS\t90\nPASS_MIN_DAYS\t1\nPASS_WARN_AGE\t7\nUMASK\t\t027\n",
+      "mode": "0644",
+      "owner": "root"
+    },
+    "/etc/security/pwquality.conf": {
+      "status": "ok",
+      "content": "# Minimum acceptable size for the new password\nminlen = 14\n",
+      "mode": "0644",
+      "owner": "root"
+    },
+    "/etc/sudoers": {
+      "status": "ok",
+      "content": "Defaults\tenv_reset\nDefaults\tsecure_path=\"/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\"\n\nroot\tALL=(ALL:ALL) ALL\n%sudo\tALL=(ALL:ALL) ALL\n\n@includedir /etc/sudoers.d\n",
+      "mode": "0440",
+      "owner": "root"
+    },
+    "/etc/sudoers.d/README": {
+      "status": "ok",
+      "content": "# Files in this directory are read by sudo.\n# Never use NOPASSWD here.\n",
+      "mode": "0440",
+      "owner": "root"
+    },
+    "/etc/apt/apt.conf.d/20auto-upgrades": {
+      "status": "ok",
+      "content": "APT::Periodic::Update-Package-Lists \"1\";\nAPT::Periodic::Unattended-Upgrade \"1\";\n",
+      "mode": "0644",
+      "owner": "root"
+    }
+  },
+  "dirs": {
+    "/etc/sudoers.d": {
+      "status": "ok",
+      "entries": [
+        "README"
+      ]
+    }
+  },
+  "commands": {
+    "sshd -T": {
+      "status": "ok",
+      "returncode": 0,
+      "stdout": "port 22\npermitrootlogin no\npasswordauthentication no\npermitemptypasswords no\nmaxauthtries 4\nx11forwarding no\n",
+      "stderr": ""
+    },
+    "ufw status verbose": {
+      "status": "ok",
+      "returncode": 0,
+      "stdout": "Status: active\nLogging: on (low)\nDefault: deny (incoming), allow (outgoing), deny (routed)\nNew profiles: skip\n\nTo                         Action      From\n--                         ------      ----\n22/tcp                     ALLOW IN    Anywhere\n22/tcp (v6)                ALLOW IN    Anywhere (v6)\n",
+      "stderr": ""
+    },
+    "ss -tlnp": {
+      "status": "ok",
+      "returncode": 0,
+      "stdout": "State  Recv-Q Send-Q Local Address:Port  Peer Address:Port Process\nLISTEN 0      128          0.0.0.0:22         0.0.0.0:*     users:((\"sshd\",pid=812,fd=3))\nLISTEN 0      4096   127.0.0.53%lo:53         0.0.0.0:*     users:((\"systemd-resolve\",pid=501,fd=14))\nLISTEN 0      128             [::]:22            [::]:*     users:((\"sshd\",pid=812,fd=4))\n",
+      "stderr": ""
+    },
+    "sysctl net.ipv4.tcp_syncookies net.ipv4.ip_forward": {
+      "status": "ok",
+      "returncode": 0,
+      "stdout": "net.ipv4.tcp_syncookies = 1\nnet.ipv4.ip_forward = 0\n",
+      "stderr": ""
+    },
+    "systemctl is-active fail2ban": {
+      "status": "ok",
+      "returncode": 0,
+      "stdout": "active\n",
+      "stderr": ""
+    }
+  },
+  "shadow": {
+    "status": "ok",
+    "accounts": {
+      "root": "locked",
+      "daemon": "locked",
+      "sshd": "locked",
+      "alice": "set"
+    }
+  }
 }

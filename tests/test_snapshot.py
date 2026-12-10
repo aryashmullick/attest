@@ -2,6 +2,11 @@ from attest.checks.ssh import SSH_CHECKS, check_setting_equals, check_ssh_04
 from attest.snapshot import get_sshd_settings, load_snapshot
 
 
+def snapshot_with_sshd_output(text):
+    """Build a minimal snapshot where `sshd -T` ran and printed `text`."""
+    return {"commands": {"sshd -T": {"status": "ok", "returncode": 0, "stdout": text, "stderr": ""}}}
+
+
 def run_all_ssh_checks(settings):
     """Run SSH-01..04 on some settings and return {check id: status}."""
     statuses = {}
@@ -15,38 +20,38 @@ def run_all_ssh_checks(settings):
 
 
 def test_reads_each_line_as_name_and_value():
-    snapshot = {"sshd_settings": "permitrootlogin no\nmaxauthtries 4\n"}
+    snapshot = snapshot_with_sshd_output("permitrootlogin no\nmaxauthtries 4\n")
     settings = get_sshd_settings(snapshot)
     assert settings == {"permitrootlogin": "no", "maxauthtries": "4"}
 
 
 def test_last_line_without_newline_is_still_read():
-    snapshot = {"sshd_settings": "permitrootlogin no\nmaxauthtries 4"}
+    snapshot = snapshot_with_sshd_output("permitrootlogin no\nmaxauthtries 4")
     settings = get_sshd_settings(snapshot)
     assert settings["maxauthtries"] == "4"
 
 
 def test_blank_lines_are_ignored():
-    snapshot = {"sshd_settings": "\n\npermitrootlogin no\n\n"}
+    snapshot = snapshot_with_sshd_output("\n\npermitrootlogin no\n\n")
     settings = get_sshd_settings(snapshot)
     assert settings == {"permitrootlogin": "no"}
 
 
 def test_name_without_value_is_skipped():
-    snapshot = {"sshd_settings": "maxauthtries\npermitrootlogin no\n"}
+    snapshot = snapshot_with_sshd_output("maxauthtries\npermitrootlogin no\n")
     settings = get_sshd_settings(snapshot)
     assert "maxauthtries" not in settings
     assert settings["permitrootlogin"] == "no"
 
 
 def test_value_with_spaces_is_kept_whole():
-    snapshot = {"sshd_settings": "authorizedkeysfile .ssh/authorized_keys .ssh/authorized_keys2\n"}
+    snapshot = snapshot_with_sshd_output("authorizedkeysfile .ssh/authorized_keys .ssh/authorized_keys2\n")
     settings = get_sshd_settings(snapshot)
     assert settings["authorizedkeysfile"] == ".ssh/authorized_keys .ssh/authorized_keys2"
 
 
 def test_empty_text_gives_no_settings():
-    snapshot = {"sshd_settings": ""}
+    snapshot = snapshot_with_sshd_output("")
     assert get_sshd_settings(snapshot) == {}
 
 
@@ -54,6 +59,16 @@ def test_empty_text_gives_no_settings():
 
 def test_snapshot_without_ssh_evidence_gives_no_settings():
     snapshot = {}
+    assert get_sshd_settings(snapshot) == {}
+
+
+def test_sshd_not_installed_gives_no_settings():
+    snapshot = {"commands": {"sshd -T": {"status": "not installed"}}}
+    assert get_sshd_settings(snapshot) == {}
+
+
+def test_sshd_nonzero_exit_gives_no_settings_even_if_it_printed_something():
+    snapshot = {"commands": {"sshd -T": {"status": "ok", "returncode": 255, "stdout": "permitrootlogin no\n", "stderr": "Privilege separation directory does not exist"}}}
     assert get_sshd_settings(snapshot) == {}
 
 

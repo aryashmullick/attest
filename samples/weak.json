@@ -1,3 +1,101 @@
 {
-  "sshd_settings": "permitrootlogin yes\npasswordauthentication yes\npermitemptypasswords yes\nmaxauthtries 6\n"
+  "meta": {
+    "hostname": "weak-sample",
+    "timestamp": "2026-12-12T09:00:00",
+    "note": "Synthetic snapshot of a badly configured server. Every core check should fail."
+  },
+  "files": {
+    "/etc/passwd": {
+      "status": "ok",
+      "content": "root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin\ntoor:x:0:0:backdoor:/root:/bin/bash\nalice:x:1000:1000:Alice:/home/alice:/bin/bash\nbob:x:1001:1001:Bob:/home/bob:/bin/bash\ndeploy:x:1002:1002:Deploy bot:/home/deploy:/bin/bash\n",
+      "mode": "0666",
+      "owner": "root"
+    },
+    "/etc/shadow": {
+      "status": "meta only",
+      "mode": "0644",
+      "owner": "root"
+    },
+    "/etc/login.defs": {
+      "status": "ok",
+      "content": "# Password aging controls:\n#\tPASS_MAX_DAYS\tMaximum number of days a password may be used.\n# PASS_MAX_DAYS 90\nPASS_MAX_DAYS\t99999\nPASS_MIN_DAYS\t0\nPASS_WARN_AGE\t7\nUMASK\t\t022\n",
+      "mode": "0644",
+      "owner": "root"
+    },
+    "/etc/security/pwquality.conf": {
+      "status": "ok",
+      "content": "# Minimum acceptable size for the new password\n# minlen = 14\nminlen = 6\n",
+      "mode": "0644",
+      "owner": "root"
+    },
+    "/etc/sudoers": {
+      "status": "ok",
+      "content": "Defaults\tenv_reset\nDefaults\tsecure_path=\"/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\"\n\nroot\tALL=(ALL:ALL) ALL\n%sudo\tALL=(ALL:ALL) ALL\n\n@includedir /etc/sudoers.d\n",
+      "mode": "0440",
+      "owner": "root"
+    },
+    "/etc/sudoers.d/90-deploy": {
+      "status": "ok",
+      "content": "# Lets the deploy bot restart services without a password\ndeploy ALL=(ALL) NOPASSWD: ALL\n",
+      "mode": "0440",
+      "owner": "root"
+    },
+    "/etc/apt/apt.conf.d/20auto-upgrades": {
+      "status": "ok",
+      "content": "APT::Periodic::Update-Package-Lists \"1\";\nAPT::Periodic::Unattended-Upgrade \"0\";\n",
+      "mode": "0644",
+      "owner": "root"
+    }
+  },
+  "dirs": {
+    "/etc/sudoers.d": {
+      "status": "ok",
+      "entries": [
+        "90-deploy"
+      ]
+    }
+  },
+  "commands": {
+    "sshd -T": {
+      "status": "ok",
+      "returncode": 0,
+      "stdout": "port 22\npermitrootlogin yes\npasswordauthentication yes\npermitemptypasswords yes\nmaxauthtries 6\nx11forwarding yes\n",
+      "stderr": ""
+    },
+    "ufw status verbose": {
+      "status": "ok",
+      "returncode": 0,
+      "stdout": "Status: inactive\n",
+      "stderr": ""
+    },
+    "ss -tlnp": {
+      "status": "ok",
+      "returncode": 0,
+      "stdout": "State  Recv-Q Send-Q Local Address:Port  Peer Address:Port Process\nLISTEN 0      128          0.0.0.0:22         0.0.0.0:*     users:((\"sshd\",pid=812,fd=3))\nLISTEN 0      64           0.0.0.0:23         0.0.0.0:*     users:((\"inetd\",pid=640,fd=5))\nLISTEN 0      151          0.0.0.0:3306       0.0.0.0:*     users:((\"mysqld\",pid=901,fd=21))\nLISTEN 0      4096   127.0.0.53%lo:53         0.0.0.0:*     users:((\"systemd-resolve\",pid=501,fd=14))\nLISTEN 0      128             [::]:22            [::]:*     users:((\"sshd\",pid=812,fd=4))\n",
+      "stderr": ""
+    },
+    "sysctl net.ipv4.tcp_syncookies net.ipv4.ip_forward": {
+      "status": "ok",
+      "returncode": 0,
+      "stdout": "net.ipv4.tcp_syncookies = 0\nnet.ipv4.ip_forward = 1\n",
+      "stderr": ""
+    },
+    "systemctl is-active fail2ban": {
+      "status": "ok",
+      "returncode": 4,
+      "stdout": "inactive\n",
+      "stderr": ""
+    }
+  },
+  "shadow": {
+    "status": "ok",
+    "accounts": {
+      "root": "set",
+      "daemon": "locked",
+      "toor": "set",
+      "alice": "set",
+      "bob": "empty",
+      "deploy": "set"
+    }
+  }
 }
