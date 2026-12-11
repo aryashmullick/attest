@@ -24,7 +24,7 @@ requirements:
 
   - id: PR.IR-01
     text: Networks and environments are protected from unauthorized logical access and usage
-    controls: [CC-06]
+    controls: [CC-06, CC-09]
 
   - id: PR.PS-02
     text: Software is maintained, replaced, and removed commensurate with risk

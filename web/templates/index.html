@@ -1,17 +1,163 @@
 {% extends "base.html" %}
+{% block title %}Fleet · Attest{% endblock %}
+{% block main_class %}fleet-main{% endblock %}
+
+{% macro status_label(st) -%}{{ "Can't check" if st == 'error' else st|capitalize }}{%- endmacro %}
+{% macro bar(counts, total) -%}
+  <div class="bar" role="img" aria-label="{{ counts.get('pass', 0) }} pass, {{ counts.get('fail', 0) }} fail, {{ counts.get('error', 0) }} couldn't be checked">
+    {% for st in ['pass', 'fail', 'error'] %}{% if counts.get(st) %}<span class="seg {{ st }}" style="--share: {{ counts[st] / total }}"></span>{% endif %}{% endfor %}
+  </div>
+{%- endmacro %}
+
 {% block content %}
-<header class="page-head">
-  <h1>Snapshots</h1>
-  <p class="muted">Pick a machine snapshot to score. Samples are synthetic; files in <span class="mono">snapshots/</span> come from real scans.</p>
+<header class="fleet-head">
+  <div>
+    <h1>Fleet posture</h1>
+    <p>{{ machines|length }} machine{{ '' if machines|length == 1 else 's' }} · {{ controls|length }} controls · worst first</p>
+  </div>
 </header>
-<ul class="rows">
-  {% for s in snapshots %}
-    <li><a class="row row-snap link" href="/scan/{{ s }}">
-      <span class="mono">{{ s }}</span>
-      <span class="muted count">›</span>
-    </a></li>
-  {% else %}
-    <li class="row row-snap muted">No snapshots found in samples/ or snapshots/.</li>
-  {% endfor %}
-</ul>
+
+{% if machines %}
+<section class="summary" aria-label="Fleet summary">
+  <div class="sum-cell">
+    <div class="sum-head">Machines</div>
+    <div class="sum-value"><span class="num">{{ machines|length }}</span>
+      <span class="of">{{ machines|selectattr('counts.fail')|list|length }} with failures</span></div>
+    <div class="sum-foot">Samples are synthetic; the rest are real scans.</div>
+  </div>
+  <div class="sum-cell">
+    <div class="sum-head">Checks passing, all machines</div>
+    <div class="sum-value"><span class="num">{{ totals.get('pass', 0) }}</span><span class="of">/ {{ total_checks }}</span></div>
+    {{ bar(totals, total_checks) }}
+    <div class="sum-foot">{{ totals.get('fail', 0) }} fail · {{ totals.get('error', 0) }} couldn't be checked</div>
+  </div>
+  <div class="sum-cell">
+    <div class="sum-head">Most common failure</div>
+    {% if top_failures %}
+      {% set t = top_failures[0] %}
+      <div class="sum-value"><span class="num id-num">{{ t.id }}</span><span class="of">on {{ t.machines }} of {{ machines|length }}</span></div>
+      <div class="sum-foot">{{ t.title }}</div>
+    {% else %}
+      <div class="sum-value"><span class="num">None</span></div>
+      <div class="sum-foot">No check fails on any machine.</div>
+    {% endif %}
+  </div>
+  <div class="sum-cell">
+    <div class="sum-head">Latest scan</div>
+    {% if latest %}
+      <div class="sum-value"><span class="host">{{ latest.host }}</span></div>
+      <div class="sum-foot">{{ latest.scanned_at }}</div>
+    {% else %}
+      <div class="sum-value"><span class="num">None</span></div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="pane" aria-labelledby="machines-title">
+  <header class="pane-head">
+    <h2 id="machines-title">Machines</h2>
+    <span class="pane-hint"><kbd>j</kbd> <kbd>k</kbd> move · <kbd>Enter</kbd> open</span>
+  </header>
+  <table class="fleet">
+    <thead>
+      <tr>
+        <th scope="col">Machine</th>
+        <th scope="col">Scanned</th>
+        <th scope="col" class="c-bar">Checks</th>
+        {% for fw in machines[0].frameworks %}<th scope="col" class="c-num">{{ fw.short }}</th>{% endfor %}
+        <th scope="col" class="c-num">Fail</th>
+        <th scope="col" class="c-num">Can't check</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for m in machines %}
+        {% set worst = 'fail' if m.counts.get('fail') else ('error' if m.counts.get('error') else 'pass') %}
+        <tr class="frow" data-href="/scan/{{ m.name }}" tabindex="-1">
+          <th scope="row">
+            <a class="machine" href="/scan/{{ m.name }}">
+              <span class="sdot {{ worst }}" aria-hidden="true"></span>
+              <span class="host">{{ m.host }}</span>
+              {% if m.host != m.name %}<span class="id muted">{{ m.name }}</span>{% endif %}
+            </a>
+            {% if m.note %}<div class="machine-note">{{ m.note }}</div>{% endif %}
+          </th>
+          <td class="muted nowrap">{{ m.scanned_at }}</td>
+          <td class="c-bar">
+            <div class="bar-line">{{ bar(m.counts, m.total) }}<span class="bar-num">{{ m.counts.get('pass', 0) }}/{{ m.total }}</span></div>
+          </td>
+          {% for fw in m.frameworks %}
+            <td class="c-num"><span class="{{ 'good' if fw.met == fw.assessed else '' }}">{{ fw.met }}</span><span class="muted">/{{ fw.assessed }}</span></td>
+          {% endfor %}
+          <td class="c-num">{% if m.counts.get('fail') %}<span class="pill fail">{{ m.counts.fail }}</span>{% else %}<span class="muted">0</span>{% endif %}</td>
+          <td class="c-num">{% if m.counts.get('error') %}<span class="pill error">{{ m.counts.error }}</span>{% else %}<span class="muted">0</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<div class="fleet-grid">
+  <section class="pane" aria-labelledby="heat-title">
+    <header class="pane-head">
+      <h2 id="heat-title">Controls across machines</h2>
+      <span class="pane-hint">Click a cell to open that control</span>
+    </header>
+    <div class="heat-wrap">
+      <table class="heat">
+        <thead>
+          <tr>
+            <th scope="col">Control</th>
+            {% for m in machines %}<th scope="col" class="c-m" title="{{ m.host }}" style="width: {{ 99 / machines|length }}%">{{ m.host }}</th>{% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for ctl in controls %}
+            <tr>
+              <th scope="row"><span class="id">{{ ctl.id }}</span> {{ ctl.name }}</th>
+              {% for m in machines %}
+                {% set st = m.controls.get(ctl.id, 'error') %}
+                <td class="c-m"><a class="hcell {{ st }}" href="/scan/{{ m.name }}/control/{{ ctl.id }}"
+                   title="{{ ctl.id }} on {{ m.host }}: {{ status_label(st) }}"><span class="sr">{{ status_label(st) }}</span></a></td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="matrix-legend">
+      <span><span class="sdot pass"></span>Pass</span>
+      <span><span class="sdot fail"></span>Fail</span>
+      <span><span class="sdot error"></span>Couldn't check</span>
+    </p>
+  </section>
+
+  <section class="pane" aria-labelledby="top-title">
+    <header class="pane-head">
+      <h2 id="top-title">Most common failures</h2>
+      <span class="pane-hint">Fix these first</span>
+    </header>
+    {% if top_failures %}
+      <ol class="top-list">
+        {% for t in top_failures %}
+          <li>
+            <span class="id">{{ t.id }}</span>
+            <span class="top-title">{{ t.title }}</span>
+            <span class="top-share" title="Fails on {{ t.machines }} of {{ machines|length }} machines">
+              <span class="mini-bar"><span style="--share: {{ t.machines / machines|length }}"></span></span>
+              <span class="muted">{{ t.machines }}/{{ machines|length }}</span>
+            </span>
+          </li>
+        {% endfor %}
+      </ol>
+    {% else %}
+      <p class="empty">No check fails on any machine.</p>
+    {% endif %}
+  </section>
+</div>
+{% else %}
+<section class="pane empty-pane">
+  <h2>No snapshots yet</h2>
+  <p class="muted">Collect one on a Linux machine and put the file in snapshots/, or add a sample to samples/.</p>
+</section>
+{% endif %}
 {% endblock %}

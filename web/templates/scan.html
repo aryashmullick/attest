@@ -1,70 +1,174 @@
 {% extends "base.html" %}
-{% from "_macros.html" import pill %}
 {% block title %}{{ name }} · Attest{% endblock %}
+{% block body_class %}dash{% endblock %}
+{% block main_class %}dash-main{% endblock %}
+
+{% macro status_label(st) -%}{{ "Can't check" if st == 'error' else st|capitalize }}{%- endmacro %}
 
 {% block topbar %}
-  <label class="picker">
-    <span class="muted">snapshot</span>
-    <select id="snapshot-picker">
-      {% for s in snapshots %}
-        <option value="{{ url_for('scan', name=s) }}" {% if s == name %}selected{% endif %}>{{ s }}</option>
-      {% endfor %}
-    </select>
+  <div class="tb-group">
+    <label class="tb-field">
+      <span class="tb-label">Snapshot</span>
+      <select id="snapshot-picker" data-param="name">
+        {% for s in snapshots %}<option value="{{ s }}" {% if s == name %}selected{% endif %}>{{ s }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="tb-field">
+      <span class="tb-label">Compare with</span>
+      <select id="compare-picker">
+        <option value="">none</option>
+        {% for s in snapshots if s != name %}<option value="{{ s }}" {% if s == vs %}selected{% endif %}>{{ s }}</option>{% endfor %}
+      </select>
+    </label>
+  </div>
+  <label class="search">
+    <svg class="icon"><use href="#i-search"/></svg>
+    <input id="search" type="search" placeholder="Filter by id, title or evidence" autocomplete="off" spellcheck="false" aria-label="Filter findings">
+    <kbd>/</kbd>
   </label>
 {% endblock %}
 
 {% block content %}
-<section class="stats">
-  {% for fw in card.frameworks %}
-    {% set c = fw.counts %}
-    <article class="stat">
-      <h2 class="stat-label">{{ fw.name }}</h2>
-      <p class="stat-value">{{ c.get('pass', 0) }} <span class="muted">/ {{ fw.assessed }} met</span></p>
-      <div class="bar" role="img"
-           aria-label="{{ c.get('pass', 0) }} met, {{ c.get('fail', 0) }} not met, {{ c.get('error', 0) }} could not be checked">
-        {% for st in ['pass', 'fail', 'error'] %}
-          {% if c.get(st) %}<span class="seg {{ st }}" style="flex-grow: {{ c[st] }}"></span>{% endif %}
-        {% endfor %}
+{# ---------------- summary strip ---------------- #}
+<section class="summary" aria-label="Summary">
+  {% for fw in fw_cols %}
+    {% set met = fw.counts.get('pass', 0) %}
+    <div class="sum-cell">
+      <div class="sum-head">{{ fw.name }}</div>
+      <div class="sum-value">
+        <span class="num">{{ met }}</span><span class="of">/ {{ fw.assessed }} met</span>
+        {% if fw.prev_met is not none and fw.prev_met != met %}
+          <span class="delta {{ 'up' if met > fw.prev_met else 'down' }}">{{ '%+d'|format(met - fw.prev_met) }} vs {{ vs }}</span>
+        {% endif %}
       </div>
-      <p class="stat-foot muted">covers {{ fw.assessed }} of {{ fw.total_requirements }} requirements · not a compliance verdict</p>
-    </article>
+      <div class="bar" role="img" aria-label="{{ met }} met, {{ fw.counts.get('fail', 0) }} not met, {{ fw.counts.get('error', 0) }} couldn't be checked">
+        {% for st in ['pass', 'fail', 'error'] %}{% if fw.counts.get(st) %}<span class="seg {{ st }}" style="--share: {{ fw.counts[st] / fw.assessed }}"></span>{% endif %}{% endfor %}
+      </div>
+      <div class="sum-foot">Covers {{ fw.assessed }} of {{ fw.total }} requirements. Not a compliance verdict.</div>
+    </div>
   {% endfor %}
 
-  <article class="stat">
-    <h2 class="stat-label">Checks</h2>
-    <p class="stat-value">{{ check_counts.get('pass', 0) }} <span class="muted">/ {{ checks|length }} pass</span></p>
-    <div class="bar">
-      {% for st in ['pass', 'fail', 'error'] %}
-        {% if check_counts.get(st) %}<span class="seg {{ st }}" style="flex-grow: {{ check_counts[st] }}"></span>{% endif %}
-      {% endfor %}
+  {% set passed = check_counts.get('pass', 0) %}
+  <div class="sum-cell">
+    <div class="sum-head">Checks</div>
+    <div class="sum-value">
+      <span class="num">{{ passed }}</span><span class="of">/ {{ checks|length }} pass</span>
+      {% if prev_counts is not none and prev_counts.get('pass', 0) != passed %}
+        <span class="delta {{ 'up' if passed > prev_counts.get('pass', 0) else 'down' }}">{{ '%+d'|format(passed - prev_counts.get('pass', 0)) }} vs {{ vs }}</span>
+      {% endif %}
     </div>
-    <p class="stat-foot muted">
-      {{ check_counts.get('fail', 0) }} fail · {{ check_counts.get('error', 0) }} couldn't be checked
+    <div class="bar">
+      {% for st in ['pass', 'fail', 'error'] %}{% if check_counts.get(st) %}<span class="seg {{ st }}" style="--share: {{ check_counts[st] / checks|length }}"></span>{% endif %}{% endfor %}
+    </div>
+    <div class="sum-foot">{{ check_counts.get('fail', 0) }} fail · {{ check_counts.get('error', 0) }} couldn't be checked{% if vs %} · {{ changed }} changed{% endif %}</div>
+  </div>
+
+  <div class="sum-cell machine">
+    <div class="sum-head">Machine</div>
+    <div class="sum-value"><span class="host">{{ meta.get('hostname', 'unknown') }}</span></div>
+    <div class="sum-foot">Scanned {{ scanned_at }}</div>
+    {% if meta.get('note') %}<div class="sum-foot">{{ meta.note }}</div>{% endif %}
+  </div>
+</section>
+
+<div class="workspace">
+  {# ---------------- control matrix ---------------- #}
+  <section class="pane matrix-pane" aria-labelledby="matrix-title">
+    <header class="pane-head">
+      <h2 id="matrix-title">Controls × frameworks</h2>
+      <span class="pane-hint">Click a control or a requirement to filter findings</span>
+    </header>
+    <table class="matrix">
+      <thead>
+        <tr>
+          <th scope="col" class="c-ctl">Control</th>
+          <th scope="col" class="c-checks">Checks</th>
+          {% for fw in fw_cols %}<th scope="col" class="c-fw">{{ fw.short }}</th>{% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in matrix %}
+          <tr class="mrow" data-control="{{ row.id }}" data-status="{{ row.status }}">
+            <th scope="row" class="c-ctl">
+              <button type="button" class="ctl-btn" data-filter-control="{{ row.id }}" title="{{ row.goal }}">
+                <span class="sdot {{ row.status }}" aria-hidden="true"></span>
+                <span class="id">{{ row.id }}</span>
+                <span class="ctl-name">{{ row.name }}</span>
+              </button>
+            </th>
+            <td class="c-checks">
+              <span class="dots">{% for ch in row.checks %}<span class="dot {{ ch.status }}" title="{{ ch.id }}: {{ status_label(ch.status) }}"></span>{% endfor %}</span>
+            </td>
+            {% for fw in fw_cols %}
+              <td class="c-fw"><span class="cells">
+                {% for r in row.cells[fw.id] %}
+                  <button type="button" class="cell {{ r.status }}" data-filter-req="{{ fw.short }} {{ r.id }}"
+                          title="{{ fw.short }} {{ r.id }}: {{ r.text }} ({{ status_label(r.status) }})">{{ r.id }}</button>
+                {% else %}
+                  <span class="cell-none" title="No requirement in this framework is mapped to this control">none</span>
+                {% endfor %}
+              </span></td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="matrix-legend">
+      <span><span class="sdot pass"></span>Pass</span>
+      <span><span class="sdot fail"></span>Fail</span>
+      <span><span class="sdot error"></span>Couldn't check</span>
+      <span class="muted">A requirement fails if any control it maps to fails.</span>
     </p>
-  </article>
+  </section>
 
-  <article class="stat">
-    <h2 class="stat-label">Machine</h2>
-    <p class="stat-value mono">{{ meta.get('hostname', 'unknown') }}</p>
-    <p class="stat-foot muted">scanned {{ scanned_at }}</p>
-    {% if meta.get('note') %}<p class="stat-foot muted">{{ meta.note }}</p>{% endif %}
-  </article>
-</section>
+  {# ---------------- findings + detail ---------------- #}
+  <section class="pane findings-pane" aria-labelledby="findings-title">
+    <header class="pane-head">
+      <h2 id="findings-title">Findings</h2>
+      <div class="seg-ctrl" role="tablist" aria-label="Filter by status">
+        <button type="button" role="tab" data-status-filter="all" aria-selected="true">All <span class="n">{{ checks|length }}</span></button>
+        <button type="button" role="tab" data-status-filter="fail" aria-selected="false">Fail <span class="n">{{ check_counts.get('fail', 0) }}</span></button>
+        <button type="button" role="tab" data-status-filter="error" aria-selected="false">Can't check <span class="n">{{ check_counts.get('error', 0) }}</span></button>
+        <button type="button" role="tab" data-status-filter="pass" aria-selected="false">Pass <span class="n">{{ check_counts.get('pass', 0) }}</span></button>
+        {% if vs %}<button type="button" role="tab" data-status-filter="changed" aria-selected="false">Changed <span class="n">{{ changed }}</span></button>{% endif %}
+      </div>
+    </header>
+    <div class="active-filter" id="active-filter" hidden>
+      <span id="active-filter-label"></span>
+      <button type="button" class="icon-btn small" id="clear-filter" aria-label="Clear filter"><svg class="icon"><use href="#i-x"/></svg></button>
+    </div>
 
-<section>
-  <h2 class="section-title">Common controls</h2>
-  <ul class="rows">
-    {% for row in control_rows %}
-      <li><a class="row link" href="/scan/{{ name }}/control/{{ row.id }}">
-        {{ pill(row.status) }}
-        <span class="mono id">{{ row.id }}</span>
-        <span class="name">{{ row.name }}</span>
-        <span class="dots" aria-label="check results">
-          {% for ch in row.checks %}<span class="dot {{ ch.status }}" title="{{ ch.id }}: {{ ch.status }}"></span>{% endfor %}
-        </span>
-        <span class="muted count">{{ row.checks|length }} check{{ 's' if row.checks|length != 1 }} ›</span>
-      </a></li>
-    {% endfor %}
-  </ul>
-</section>
+    <ul class="findings" id="findings" role="listbox" aria-label="Findings">
+      {% for f in findings %}
+        <li class="finding" role="option" tabindex="-1" aria-selected="false"
+            data-id="{{ f.id }}" data-status="{{ f.status }}"
+            data-changed="{{ 'yes' if f.prev and f.prev != f.status else 'no' }}">
+          <span class="sdot {{ f.status }}" aria-hidden="true"></span>
+          <span class="id">{{ f.id }}</span>
+          <span class="f-title">{{ f.title }}</span>
+          {% if f.prev and f.prev != f.status %}
+            <span class="was {{ f.prev }}">was {{ status_label(f.prev)|lower }}</span>
+          {% endif %}
+          <span class="f-ctl">{{ f.controls|join(', ') }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+    <p class="empty" id="findings-empty" hidden>No finding matches. Press <kbd>Esc</kbd> to clear the filters.</p>
+
+    <article class="detail" id="detail" aria-live="polite">
+      <p class="detail-placeholder">Select a finding to see why it has its status, the evidence, and how to fix it.</p>
+    </article>
+  </section>
+</div>
+
+<script id="dash-data" type="application/json">{{ {"name": name, "vs": vs, "findings": findings}|tojson }}</script>
+{% endblock %}
+
+{% block footer %}
+<footer class="keys" aria-label="Keyboard shortcuts">
+  <span><kbd>j</kbd><kbd>k</kbd> move</span>
+  <span><kbd>/</kbd> search</span>
+  <span><kbd>1</kbd>–<kbd>4</kbd> status</span>
+  <span><kbd>Esc</kbd> clear</span>
+</footer>
 {% endblock %}

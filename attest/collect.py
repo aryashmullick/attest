@@ -1,10 +1,11 @@
 import datetime
 import json
 import os
+import re
 import socket
 import subprocess
 import pwd
-
+import sys
 
 META = ["/etc/shadow"]
 
@@ -111,11 +112,21 @@ def collect():
 
 if __name__ == "__main__":
     snapshot = collect()
-
     os.makedirs("snapshots", exist_ok=True)
-    with open("snapshots/local.json", "w") as f:
+    path = "snapshots/local.json"
+    pattern = "[A-Za-z0-9_-]+"
+    if len(sys.argv) == 2:
+        if re.fullmatch(pattern, sys.argv[1]):
+            path = f"snapshots/{sys.argv[1]}.json"
+        else:
+            print("ERROR: filename should only contain alphanumeric characters")
+            sys.exit(2)
+    elif len(sys.argv) > 2:
+        print("ERROR. Correct usage: python -m attest.collect (filename)")
+        sys.exit(1)
+    with open(path, "w") as f:
         json.dump(snapshot, f, indent=2)
-    print("Saved snapshots/local.json")
+    print("Saved to",path)
 
     # print(read_file("/etc/shadow"))
     # print(read_file("samples/hardened.json"))

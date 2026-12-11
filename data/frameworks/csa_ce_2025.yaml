@@ -23,11 +23,11 @@ requirements:
 
   - id: A.6.4 (b)
     text: Insecure configurations and weak protocols (e.g. telnet) are replaced (paraphrased)
-    controls: [CC-06]
+    controls: [CC-09]
 
   - id: A.6.4 (c)
     text: Unused services and features are disabled or removed (paraphrased)
-    controls: [CC-06]
+    controls: [CC-09]
 
   - id: A.7.4 (c)
     text: Automatic updates are enabled for critical patches where feasible (paraphrased)

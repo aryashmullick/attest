@@ -28,9 +28,9 @@ controls:
     checks: [FILE-01, FILE-02]
 
   - id: CC-06
-    name: Network exposure minimised
-    goal: Only intended services are reachable, behind a default-deny firewall.
-    checks: [NET-01, NET-02, NET-03]
+    name: Firewall enforced
+    goal: Incoming connections are refused unless a rule explicitly allows them.
+    checks: [NET-01]
 
   - id: CC-07
     name: Software kept up to date
@@ -41,3 +41,9 @@ controls:
     name: Attacks detected and slowed
     goal: Repeated login failures are noticed and blocked.
     checks: [LOG-02]
+
+  # Split out of CC-06 (11 Dec): a firewall requirement should not fail because of a stray port.
+  - id: CC-09
+    name: Network exposure minimised
+    goal: Only intended services listen on the network, and the host does not route traffic.
+    checks: [NET-02, NET-03]

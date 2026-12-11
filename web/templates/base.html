@@ -14,15 +14,25 @@
   </script>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-mark" viewBox="0 0 20 20"><path d="M10 2 3 5v5c0 4 3 7 7 8 4-1 7-4 7-8V5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m7 10 2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-theme" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 3.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></symbol>
+    <symbol id="i-search" viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m12.5 12.5 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 20 20"><path d="m6 6 8 8M14 6l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-back" viewBox="0 0 20 20"><path d="M12 5 7 10l5 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </svg>
   <header class="topbar">
-    <a class="brand" href="{{ url_for('index') }}">Attest</a>
+    <a class="brand" href="{{ url_for('index') }}"><svg class="icon"><use href="#i-mark"/></svg>Attest</a>
     {% block topbar %}{% endblock %}
-    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle light/dark theme">◐</button>
+    <button class="icon-btn theme-toggle" id="theme-toggle" type="button" aria-label="Switch light or dark theme" title="Switch theme">
+      <svg class="icon"><use href="#i-theme"/></svg>
+    </button>
   </header>
-  <main>
+  <main class="{% block main_class %}page{% endblock %}">
     {% block content %}{% endblock %}
   </main>
+  {% block footer %}{% endblock %}
   <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
 </html>

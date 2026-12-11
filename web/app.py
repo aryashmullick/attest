@@ -1,8 +1,8 @@
-from flask import Flask, abort, jsonify, render_template
+from flask import Flask, abort, jsonify, render_template, request
 import os
 import glob
 from attest.snapshot import load_snapshot
-from web.view import cached_explanation, check_context, control_context, scan_context
+from web.view import cached_explanation, check_context, control_context, dashboard_context, fleet_context, scan_context
 
 app = Flask(__name__)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -25,12 +25,17 @@ def load_by_name(name):
 @app.route("/")
 def index():
     # names only: visitors don't need to know where files live on the server
-    return render_template("index.html", snapshots=sorted(available_snapshots()))
+    snaps = {name: load_snapshot(path) for name, path in sorted(available_snapshots().items())}
+    return render_template("index.html", **fleet_context(snaps))
 
 @app.route("/scan/<name>")
 def scan(name):
     paths, snap = load_by_name(name)
-    return render_template('scan.html',name=name,snapshots=sorted(paths),**scan_context(snap))
+    # ?vs=<other> compares against another snapshot; it goes through the same allowlist
+    vs = request.args.get("vs") or None
+    compare = load_by_name(vs)[1] if vs else None
+    return render_template("scan.html", name=name, vs=vs, snapshots=sorted(paths),
+                           **dashboard_context(snap, compare))
 
 @app.route("/scan/<name>/control/<control_id>")
 def scan_control(name, control_id):

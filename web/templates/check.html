@@ -3,53 +3,47 @@
 {% block title %}{{ check.id }} · {{ name }} · Attest{% endblock %}
 
 {% block topbar %}
-  <nav class="crumbs muted">
-    <a href="/scan/{{ name }}">{{ name }}</a> <span>/</span> <span class="mono">{{ check.id }}</span>
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="/scan/{{ name }}#{{ check.id }}">{{ name }}</a><span>/</span><span class="id">{{ check.id }}</span>
   </nav>
 {% endblock %}
 
 {% block content %}
 <header class="page-head">
   {{ pill(check.status) }}
-  <h1>{{ check.title }} <span class="mono muted">{{ check.id }}</span></h1>
+  <h1>{{ check.title }}<span class="id">{{ check.id }}</span></h1>
 </header>
 
-<section class="panel why {{ check.status }}">
-  <h2 class="section-title">Why</h2>
+<section class="why {{ check.status }}">
+  <h4>Why</h4>
   <p>{{ check.reason }}</p>
-  <p class="muted small">Decided by a fixed rule, not by AI.</p>
+  <p class="why-foot">Decided by a fixed rule, not by AI.</p>
 </section>
 
-<section class="panel">
+<section>
   <h2 class="section-title">Evidence from the snapshot</h2>
-  <table class="kv mono">
-    {% for k, v in check.evidence.items() %}
-      <tr><th>{{ k }}</th><td>{{ evidence_value(v) }}</td></tr>
-    {% endfor %}
-  </table>
+  <div class="panel">
+    <table class="kv">
+      {% for k, v in check.evidence.items() %}
+        <tr><th>{{ k }}</th><td>{{ evidence_value(v) }}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
 </section>
 
 {% if check.status != 'pass' %}
-<section class="panel ai" id="ai-panel" data-url="/scan/{{ name }}/check/{{ check.id }}/explain">
-  <h2 class="section-title">AI explanation <span class="muted small">· local model · may contain mistakes</span></h2>
-  <p class="muted" id="ai-loading">Generating explanation…</p>
-  <dl id="ai-body" hidden>
-    <dt>Risk</dt><dd id="ai-risk"></dd>
-    <dt>Fix</dt><dd id="ai-fix"></dd>
-  </dl>
-  <p class="muted small" id="ai-source"></p>
-</section>
+<section class="ai" id="ai-panel" data-url="/scan/{{ name }}/check/{{ check.id }}/explain"></section>
 {% endif %}
 
 <section>
   <h2 class="section-title">Part of</h2>
   <ul class="rows">
     {% for c in in_controls %}
-      <li><a class="row row-check link" href="/scan/{{ name }}/control/{{ c.id }}">
+      <li><a class="row" href="/scan/{{ name }}/control/{{ c.id }}">
         {{ pill(c.status) }}
-        <span class="mono id">{{ c.id }}</span>
-        <span class="name">{{ c.name }}</span>
-        <span class="muted count">›</span>
+        <span class="id">{{ c.id }}</span>
+        <span>{{ c.name }}</span>
+        <span></span>
       </a></li>
     {% endfor %}
   </ul>

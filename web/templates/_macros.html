@@ -1,5 +1,5 @@
 {% macro pill(status) -%}
-  <span class="status {{ status }}">{{ "CAN'T CHECK" if status == 'error' else status|upper }}</span>
+  <span class="pill {{ status }}">{{ "Can't check" if status == 'error' else status|capitalize }}</span>
 {%- endmacro %}
 
 {% macro evidence_value(v) -%}
