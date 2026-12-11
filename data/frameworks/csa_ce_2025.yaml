@@ -1,0 +1,34 @@
+framework:
+  id: csa_ce_2025
+  name: CSA Cyber Essentials (2025)
+  source: https://www.csa.gov.sg/our-programmes/support-for-enterprises/sg-cyber-safe-programme/cybersecurity-certification-for-organisations/cyber-essentials
+  total_requirements: 75   # clauses A.1.4 (a) .. A.9.4 (d) in Annex A
+
+requirements:
+  - id: A.4.4 (e)
+    text: Firewalls are configured to protect the network, servers and endpoints (paraphrased)
+    controls: [CC-06]
+
+  - id: A.5.4 (d)
+    text: Access is limited to what each person's role needs (paraphrased)
+    controls: [CC-04]
+
+  - id: A.5.4 (l)
+    text: Default passwords are replaced with strong passphrases of 12+ characters (paraphrased)
+    controls: [CC-03]
+
+  - id: A.5.4 (m)
+    text: Accounts are locked out or rate-limited after repeated failed logins (paraphrased)
+    controls: [CC-08]
+
+  - id: A.6.4 (b)
+    text: Insecure configurations and weak protocols (e.g. telnet) are replaced (paraphrased)
+    controls: [CC-06]
+
+  - id: A.6.4 (c)
+    text: Unused services and features are disabled or removed (paraphrased)
+    controls: [CC-06]
+
+  - id: A.7.4 (c)
+    text: Automatic updates are enabled for critical patches where feasible (paraphrased)
+    controls: [CC-07]

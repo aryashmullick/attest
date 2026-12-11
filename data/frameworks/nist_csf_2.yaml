@@ -1,0 +1,35 @@
+
+framework:
+  id: nist_csf_2
+  name: NIST Cybersecurity Framework 2.0
+  source: https://www.nist.gov/cyberframework
+  total_requirements: 106   # as of 11th Dec 2026
+
+requirements:
+  - id: PR.AA-01
+    text: Identities and credentials for authorized users, services, and hardware are managed by the organization
+    controls: [CC-02]
+
+  - id: PR.AA-03
+    text: Users, services, and hardware are authenticated
+    controls: [CC-01, CC-02, CC-03]
+
+  - id: PR.AA-05
+    text: Access permissions, entitlements, and authorizations are defined in a policy, managed, enforced, and reviewed, and incorporate the principles of least privilege and separation of duties
+    controls: [CC-04, CC-05]
+
+  - id: PR.DS-01
+    text: The confidentiality, integrity, and availability of data-at-rest are protected
+    controls: [CC-05]
+
+  - id: PR.IR-01
+    text: Networks and environments are protected from unauthorized logical access and usage
+    controls: [CC-06]
+
+  - id: PR.PS-02
+    text: Software is maintained, replaced, and removed commensurate with risk
+    controls: [CC-07]
+
+  - id: DE.CM-01
+    text: Networks and network services are monitored to find potentially adverse events
+    controls: [CC-08]

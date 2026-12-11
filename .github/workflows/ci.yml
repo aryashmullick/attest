@@ -1,0 +1,35 @@
+# Runs the test suite and a demo scan on every push and pull request.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run tests
+        run: python -m pytest -q
+
+      - name: Demo scan (hardened sample must pass every check)
+        run: python -m attest scan samples/hardened.json
+
+      - name: Demo scan (weak sample must be flagged, exit code 1)
+        run: |
+          set +e
+          python -m attest scan samples/weak.json
+          code=$?
+          if [ "$code" -ne 1 ]; then echo "expected exit 1, got $code"; exit 1; fi

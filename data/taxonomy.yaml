@@ -1,0 +1,43 @@
+# Checks provide evidence for controls; frameworks (NIST CSF, CSA CE, ...) map onto controls.
+
+
+controls:
+  - id: CC-01
+    name: Remote access hardened
+    goal: Remote logins accept only strong, rate-limited authentication.
+    checks: [SSH-01, SSH-02, SSH-03, SSH-04, LOG-02]
+
+  - id: CC-02
+    name: Accounts and identities controlled
+    goal: Only expected accounts exist, and each one has a real password.
+    checks: [ACC-01, ACC-02]
+
+  - id: CC-03
+    name: Password policy enforced
+    goal: Passwords are long enough and get changed.
+    checks: [ACC-03, ACC-04]
+
+  - id: CC-04
+    name: Least privilege
+    goal: Admin rights require re-authentication, and nobody gets root silently.
+    checks: [ACC-05, ACC-01]
+
+  - id: CC-05
+    name: Sensitive files protected
+    goal: Credential files cannot be read or changed by normal users.
+    checks: [FILE-01, FILE-02]
+
+  - id: CC-06
+    name: Network exposure minimised
+    goal: Only intended services are reachable, behind a default-deny firewall.
+    checks: [NET-01, NET-02, NET-03]
+
+  - id: CC-07
+    name: Software kept up to date
+    goal: Security fixes install without a human having to remember.
+    checks: [UPD-01]
+
+  - id: CC-08
+    name: Attacks detected and slowed
+    goal: Repeated login failures are noticed and blocked.
+    checks: [LOG-02]
