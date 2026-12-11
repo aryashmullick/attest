@@ -9,21 +9,24 @@ SSH_CHECKS = [
 def check_setting_equals(ssh_data:dict ,check:dict):
     x = ssh_data.get(check["setting"])
     if x and x == check["expected"]:
-        return {"id":check["id"], "status": "pass"}
+        return {"id":check["id"], "status": "pass","evidence":{check["setting"]: x},"reason":f"{check["title"]} ({check["setting"]}={x}); hence pass."}
     elif not x:
-        return {"id":check["id"], "status": "error"}
+        return {"id":check["id"], "status": "error","evidence": {check["setting"]: None}, "reason": f"sshd -T did not report {check["setting"]} (sshd not installed, or the scan was not run as root)."}
     else:
-        return {"id":check["id"], "status": "fail"}
+        return {"id":check["id"], "status": "fail","evidence":{check["setting"]: x},"reason":f"{check["title"]} not followed. ({check["setting"]}={x}); only '{check["expected"]}' passes."}
 
 
 def check_ssh_04(ssh_data: dict):
     x:str | None = ssh_data.get("maxauthtries")
     if x and x.isdigit() and int(x) <= 4:
-        return {"id":"SSH-04", "status": "pass"}
+        return {"id":"SSH-04", "status": "pass", "evidence": {"maxauthtries": x},
+                "reason": f"Each SSH connection allows at most {x} password attempts (4 or fewer required)."}
     elif not x or not x.isdigit():
-        return {"id":"SSH-04", "status": "error"}
+        return {"id":"SSH-04", "status": "error", "evidence": {"maxauthtries": x},
+                "reason": "sshd -T did not report a numeric maxauthtries (sshd not installed, or the scan was not run as root)."}
     else:
-        return {"id":"SSH-04", "status": "fail"}
+        return {"id":"SSH-04", "status": "fail", "evidence": {"maxauthtries": x},
+                "reason": f"Each SSH connection allows {x} password attempts; at most 4 passes."}
 
 
 

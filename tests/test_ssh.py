@@ -26,7 +26,7 @@ SETTING_EQUALS_CASES = [
 @pytest.mark.parametrize("check_id, ssh_data, expected", SETTING_EQUALS_CASES)
 def test_setting_equals(check_id, ssh_data, expected):
     result = check_setting_equals(ssh_data=ssh_data, check=find_check(check_id))
-    assert result == {"id": check_id, "status": expected}
+    assert (result["id"], result["status"]) == (check_id, expected)
 
 
 MAXAUTHTRIES_CASES = [
@@ -43,7 +43,7 @@ MAXAUTHTRIES_CASES = [
 def test_ssh_04_maxauthtries(value, expected):
     ssh_data = {} if value is None else {"maxauthtries": value}
     result = check_ssh_04(ssh_data=ssh_data)
-    assert result == {"id": "SSH-04", "status": expected}
+    assert (result["id"], result["status"]) == ("SSH-04", expected)
 
 
 def test_unknown_check_id_is_a_clear_error():

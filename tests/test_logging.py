@@ -51,7 +51,8 @@ def test_systemctl_itself_missing_is_an_error():
 
 
 def test_command_never_collected_is_an_error():
-    assert check_log_02(get_command({}, FAIL2BAN)) == {"id": "LOG-02", "status": "error"}
+    result = check_log_02(get_command({}, FAIL2BAN))
+    assert (result["id"], result["status"]) == ("LOG-02", "error")
 
 
 def test_missing_returncode_fails_safe():

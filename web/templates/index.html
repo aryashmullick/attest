@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="page-head">
+  <h1>Snapshots</h1>
+  <p class="muted">Pick a machine snapshot to score. Samples are synthetic; files in <span class="mono">snapshots/</span> come from real scans.</p>
+</header>
+<ul class="rows">
+  {% for s in snapshots %}
+    <li><a class="row row-snap link" href="/scan/{{ s }}">
+      <span class="mono">{{ s }}</span>
+      <span class="muted count">›</span>
+    </a></li>
+  {% else %}
+    <li class="row row-snap muted">No snapshots found in samples/ or snapshots/.</li>
+  {% endfor %}
+</ul>
+{% endblock %}

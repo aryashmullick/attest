@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pill %}
+{% block title %}{{ name }} · Attest{% endblock %}
+
+{% block topbar %}
+  <label class="picker">
+    <span class="muted">snapshot</span>
+    <select id="snapshot-picker">
+      {% for s in snapshots %}
+        <option value="{{ url_for('scan', name=s) }}" {% if s == name %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+  </label>
+{% endblock %}
+
+{% block content %}
+<section class="stats">
+  {% for fw in card.frameworks %}
+    {% set c = fw.counts %}
+    <article class="stat">
+      <h2 class="stat-label">{{ fw.name }}</h2>
+      <p class="stat-value">{{ c.get('pass', 0) }} <span class="muted">/ {{ fw.assessed }} met</span></p>
+      <div class="bar" role="img"
+           aria-label="{{ c.get('pass', 0) }} met, {{ c.get('fail', 0) }} not met, {{ c.get('error', 0) }} could not be checked">
+        {% for st in ['pass', 'fail', 'error'] %}
+          {% if c.get(st) %}<span class="seg {{ st }}" style="flex-grow: {{ c[st] }}"></span>{% endif %}
+        {% endfor %}
+      </div>
+      <p class="stat-foot muted">covers {{ fw.assessed }} of {{ fw.total_requirements }} requirements · not a compliance verdict</p>
+    </article>
+  {% endfor %}
+
+  <article class="stat">
+    <h2 class="stat-label">Checks</h2>
+    <p class="stat-value">{{ check_counts.get('pass', 0) }} <span class="muted">/ {{ checks|length }} pass</span></p>
+    <div class="bar">
+      {% for st in ['pass', 'fail', 'error'] %}
+        {% if check_counts.get(st) %}<span class="seg {{ st }}" style="flex-grow: {{ check_counts[st] }}"></span>{% endif %}
+      {% endfor %}
+    </div>
+    <p class="stat-foot muted">
+      {{ check_counts.get('fail', 0) }} fail · {{ check_counts.get('error', 0) }} couldn't be checked
+    </p>
+  </article>
+
+  <article class="stat">
+    <h2 class="stat-label">Machine</h2>
+    <p class="stat-value mono">{{ meta.get('hostname', 'unknown') }}</p>
+    <p class="stat-foot muted">scanned {{ scanned_at }}</p>
+    {% if meta.get('note') %}<p class="stat-foot muted">{{ meta.note }}</p>{% endif %}
+  </article>
+</section>
+
+<section>
+  <h2 class="section-title">Common controls</h2>
+  <ul class="rows">
+    {% for row in control_rows %}
+      <li><a class="row link" href="/scan/{{ name }}/control/{{ row.id }}">
+        {{ pill(row.status) }}
+        <span class="mono id">{{ row.id }}</span>
+        <span class="name">{{ row.name }}</span>
+        <span class="dots" aria-label="check results">
+          {% for ch in row.checks %}<span class="dot {{ ch.status }}" title="{{ ch.id }}: {{ ch.status }}"></span>{% endfor %}
+        </span>
+        <span class="muted count">{{ row.checks|length }} check{{ 's' if row.checks|length != 1 }} ›</span>
+      </a></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

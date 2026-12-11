@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pill, evidence_value %}
+{% block title %}{{ check.id }} · {{ name }} · Attest{% endblock %}
+
+{% block topbar %}
+  <nav class="crumbs muted">
+    <a href="/scan/{{ name }}">{{ name }}</a> <span>/</span> <span class="mono">{{ check.id }}</span>
+  </nav>
+{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  {{ pill(check.status) }}
+  <h1>{{ check.title }} <span class="mono muted">{{ check.id }}</span></h1>
+</header>
+
+<section class="panel why {{ check.status }}">
+  <h2 class="section-title">Why</h2>
+  <p>{{ check.reason }}</p>
+  <p class="muted small">Decided by a fixed rule, not by AI.</p>
+</section>
+
+<section class="panel">
+  <h2 class="section-title">Evidence from the snapshot</h2>
+  <table class="kv mono">
+    {% for k, v in check.evidence.items() %}
+      <tr><th>{{ k }}</th><td>{{ evidence_value(v) }}</td></tr>
+    {% endfor %}
+  </table>
+</section>
+
+<section>
+  <h2 class="section-title">Part of</h2>
+  <ul class="rows">
+    {% for c in in_controls %}
+      <li><a class="row row-check link" href="/scan/{{ name }}/control/{{ c.id }}">
+        {{ pill(c.status) }}
+        <span class="mono id">{{ c.id }}</span>
+        <span class="name">{{ c.name }}</span>
+        <span class="muted count">›</span>
+      </a></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

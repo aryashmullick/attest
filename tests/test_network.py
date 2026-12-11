@@ -78,7 +78,8 @@ def test_empty_output_is_an_error():
 
 
 def test_command_never_collected_is_an_error():
-    assert check_net_03(get_sysctl({})) == {"id": "NET-03", "status": "error"}
+    result = check_net_03(get_sysctl({}))
+    assert (result["id"], result["status"]) == ("NET-03", "error")
 
 
 # ---------- The sample files ----------
@@ -163,7 +164,8 @@ def test_ufw_nonzero_exit_is_an_error():
 
 
 def test_ufw_never_collected_is_an_error():
-    assert check_net_01(get_command_values({}, UFW_COMMAND, ":")) == {"id": "NET-01", "status": "error"}
+    result = check_net_01(get_command_values({}, UFW_COMMAND, ":"))
+    assert (result["id"], result["status"]) == ("NET-01", "error")
 
 
 def test_weak_sample_fails_net_01():
@@ -264,7 +266,8 @@ def test_ss_not_installed_is_an_error():
 
 
 def test_ss_never_collected_is_an_error():
-    assert check_net_02(get_listening_ports({}, SS_COMMAND)) == {"id": "NET-02", "status": "error"}
+    result = check_net_02(get_listening_ports({}, SS_COMMAND))
+    assert (result["id"], result["status"]) == ("NET-02", "error")
 
 
 def test_weak_sample_fails_net_02():

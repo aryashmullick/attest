@@ -58,7 +58,8 @@ def test_auto_upgrades_file_not_found_fails():
 
 def test_auto_upgrades_file_unreadable_is_an_error():
     snapshot = {"files": {AUTO_UPGRADES_FILE: {"status": "permission denied"}}}
-    assert check_upd_01(get_apt_config(snapshot, AUTO_UPGRADES_FILE)) == {"id": "UPD-01", "status": "error"}
+    result = check_upd_01(get_apt_config(snapshot, AUTO_UPGRADES_FILE))
+    assert (result["id"], result["status"]) == ("UPD-01", "error")
 
 
 # ---------- The sample files ----------

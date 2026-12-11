@@ -105,7 +105,8 @@ def test_missing_mode_value_is_an_error():
 
 def test_result_has_the_check_id():
     check = find_check("FILE-01")
-    assert check_file(get_file_meta(shadow("0640"), "/etc/shadow"), check) == {"id": "FILE-01", "status": "pass"}
+    result = check_file(get_file_meta(shadow("0640"), "/etc/shadow"), check)
+    assert (result["id"], result["status"]) == ("FILE-01", "pass")
 
 
 # ---------- The sample files ----------

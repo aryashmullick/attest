@@ -1,0 +1,11 @@
+{% macro pill(status) -%}
+  <span class="status {{ status }}">{{ "CAN'T CHECK" if status == 'error' else status|upper }}</span>
+{%- endmacro %}
+
+{% macro evidence_value(v) -%}
+  {%- if v is none -%}<span class="muted">(missing)</span>
+  {%- elif v is sequence and v is not string -%}
+    {%- if v|length == 0 -%}<span class="muted">(none)</span>
+    {%- else -%}{% for item in v %}<div>{{ item }}</div>{% endfor %}{%- endif -%}
+  {%- else -%}{{ v }}{%- endif -%}
+{%- endmacro %}

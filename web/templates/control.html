@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pill %}
+{% block title %}{{ control.id }} · {{ name }} · Attest{% endblock %}
+
+{% block topbar %}
+  <nav class="crumbs muted">
+    <a href="/scan/{{ name }}">{{ name }}</a> <span>/</span> <span class="mono">{{ control.id }}</span>
+  </nav>
+{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  {{ pill(control.status) }}
+  <h1>{{ control.name }} <span class="mono muted">{{ control.id }}</span></h1>
+  <p class="muted">{{ control.goal }}</p>
+</header>
+
+<section>
+  <h2 class="section-title">Checks providing evidence</h2>
+  <ul class="rows">
+    {% for ch in control.checks %}
+      <li><a class="row row-check link" href="/scan/{{ name }}/check/{{ ch.id }}">
+        {{ pill(ch.status) }}
+        <span class="mono id">{{ ch.id }}</span>
+        <span class="name">{{ ch.title }}<span class="reason {{ 'muted' if ch.status == 'pass' else 'callout ' ~ ch.status }}">{{ ch.reason }}</span></span>
+        <span class="muted count">›</span>
+      </a></li>
+    {% endfor %}
+  </ul>
+</section>
+
+{% for fw in fed %}
+<section>
+  <h2 class="section-title">{{ fw.name }}: requirements this control feeds</h2>
+  <ul class="rows">
+    {% for r in fw.requirements %}
+      <li class="row row-req">
+        {{ pill(r.status) }}
+        <span class="mono id">{{ r.id }}</span>
+        <span class="name">{{ r.text }}</span>
+      </li>
+    {% endfor %}
+  </ul>
+</section>
+{% else %}
+<p class="muted">No framework requirement is mapped to this control yet.</p>
+{% endfor %}
+{% endblock %}

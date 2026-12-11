@@ -7,6 +7,7 @@ data/reference/
 
 # Python
 .venv/
+.venv-windows/
 __pycache__/
 *.pyc
 .pytest_cache/

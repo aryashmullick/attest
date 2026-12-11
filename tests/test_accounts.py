@@ -66,7 +66,8 @@ def test_empty_passwd_fails():
 
 def test_unreadable_passwd_is_an_error():
     snapshot = {"files": {"/etc/passwd": {"status": "permission denied"}}}
-    assert check_acc_01(get_passwd_accounts(snapshot)) == {"id": "ACC-01", "status": "error"}
+    result = check_acc_01(get_passwd_accounts(snapshot))
+    assert (result["id"], result["status"]) == ("ACC-01", "error")
 
 
 # ---------- The sample files ----------
@@ -111,7 +112,8 @@ def test_shadow_with_no_accounts_fails_instead_of_passing_on_nothing():
 
 def test_shadow_not_readable_without_sudo_is_an_error():
     snapshot = {"shadow": {"status": "permission denied"}}
-    assert check_acc_02(get_shadow(snapshot)) == {"id": "ACC-02", "status": "error"}
+    result = check_acc_02(get_shadow(snapshot))
+    assert (result["id"], result["status"]) == ("ACC-02", "error")
 
 
 def test_no_shadow_evidence_at_all_is_an_error():
@@ -170,7 +172,8 @@ def test_login_defs_not_found_fails():
 
 def test_login_defs_unreadable_is_an_error():
     snapshot = {"files": {"/etc/login.defs": {"status": "permission denied"}}}
-    assert check_acc_03(get_config_values(snapshot, "/etc/login.defs")) == {"id": "ACC-03", "status": "error"}
+    result = check_acc_03(get_config_values(snapshot, "/etc/login.defs"))
+    assert (result["id"], result["status"]) == ("ACC-03", "error")
 
 
 def test_weak_sample_fails_acc_03():
@@ -224,7 +227,8 @@ def test_pwquality_not_installed_fails():
 
 def test_pwquality_unreadable_is_an_error():
     snapshot = {"files": {PWQUALITY: {"status": "permission denied"}}}
-    assert check_acc_04(get_config_values(snapshot, PWQUALITY, sep="=")) == {"id": "ACC-04", "status": "error"}
+    result = check_acc_04(get_config_values(snapshot, PWQUALITY, sep="="))
+    assert (result["id"], result["status"]) == ("ACC-04", "error")
 
 
 def test_weak_sample_fails_acc_04():
@@ -289,7 +293,8 @@ def test_sudoers_d_not_listable_is_an_error():
 def test_main_sudoers_unreadable_is_an_error():
     snapshot = sudo_snapshot()
     snapshot["files"]["/etc/sudoers"] = {"status": "permission denied"}
-    assert check_acc_05(get_sudoers_data(snapshot)) == {"id": "ACC-05", "status": "error"}
+    result = check_acc_05(get_sudoers_data(snapshot))
+    assert (result["id"], result["status"]) == ("ACC-05", "error")
 
 
 def test_listed_dropin_that_could_not_be_read_is_an_error_not_a_pass():

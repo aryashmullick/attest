@@ -7,15 +7,20 @@ FILE_CHECKS = [
 
 def check_file(data,check):
     if not data:
-        return {"id":check["id"],"status":"error"}
+        return {"id":check["id"],"status":"error","evidence":{"path": check["path"], "mode": None, "owner": None},
+                "reason":f"Could not read the permissions of {check['path']}."}
+    evidence = {"path": check["path"], "mode": data.get("mode"), "owner": data.get("owner")}
     try:
         mode= int(data["mode"],8)
         limit = int(check["mode"],8)
     except (ValueError, TypeError):
-        return {"id":check["id"],"status":"error"}
+        return {"id":check["id"],"status":"error","evidence":evidence,
+                "reason":f"The recorded mode of {check['path']} is not a valid permission value."}
     if mode & ~limit == 0 and check["owner"] == data["owner"]:
-        return {"id":check["id"],"status":"pass"}
-    return {"id":check["id"],"status":"fail"}
+        return {"id":check["id"],"status":"pass","evidence":evidence,
+                "reason":f"{check['path']} is owned by {data['owner']} with mode {data['mode']} (allowed: {check['owner']}, {check['mode']} or stricter)."}
+    return {"id":check["id"],"status":"fail","evidence":evidence,
+            "reason":f"{check['path']} is owned by {data['owner']} with mode {data['mode']}; required: owner {check['owner']}, mode {check['mode']} or stricter."}
 
 
 if __name__ == "__main__":
