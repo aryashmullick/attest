@@ -38,7 +38,7 @@ def test_evidence_shows_what_was_seen_on_weak():
     assert r["SSH-01"]["evidence"] == {"permitrootlogin": "yes"}
     assert r["ACC-01"]["evidence"]["uid_0_accounts"] == ["root", "toor"]
     assert r["ACC-02"]["evidence"]["empty_password_accounts"] == ["bob"]
-    assert sorted(r["NET-02"]["evidence"]["unexpected_listeners"]) == ["0.0.0.0:23", "0.0.0.0:3306"]
+    assert sorted(r["NET-02"]["evidence"]["unexpected_listeners"]) == ["0.0.0.0:23 (inetd)", "0.0.0.0:3306 (mysqld)"]
 
 
 def test_missing_evidence_is_recorded_as_none():

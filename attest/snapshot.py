@@ -1,5 +1,6 @@
 import json
-import posixpath  # snapshot paths are always Linux paths, whatever OS reads the snapshot
+import posixpath
+import re  # snapshot paths are always Linux paths, whatever OS reads the snapshot
 def load_snapshot(path):
     with open(path,"r") as f:
         return json.load(f)
@@ -143,7 +144,10 @@ def get_listening_ports(snapshot, cmd_string):
         if len(local) != 2:
             continue
         address = local[0].split("%")[0].strip("[]")
-        ports.append({"address": address, "port": local[1]})
+        # program name from the Process column: users:(("sshd",pid=812,fd=3)) -> sshd
+        # ss only shows it when run as root, so it may be missing (None)
+        m = re.search(r'users:\(\("([^"]+)"', line)
+        ports.append({"address": address, "port": local[1], "process": m.group(1) if m else None})
     return ports
 
 def get_apt_config(snapshot,path):

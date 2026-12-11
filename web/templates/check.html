@@ -29,6 +29,18 @@
   </table>
 </section>
 
+{% if check.status != 'pass' %}
+<section class="panel ai" id="ai-panel" data-url="/scan/{{ name }}/check/{{ check.id }}/explain">
+  <h2 class="section-title">AI explanation <span class="muted small">· local model · may contain mistakes</span></h2>
+  <p class="muted" id="ai-loading">Generating explanation…</p>
+  <dl id="ai-body" hidden>
+    <dt>Risk</dt><dd id="ai-risk"></dd>
+    <dt>Fix</dt><dd id="ai-fix"></dd>
+  </dl>
+  <p class="muted small" id="ai-source"></p>
+</section>
+{% endif %}
+
 <section>
   <h2 class="section-title">Part of</h2>
   <ul class="rows">

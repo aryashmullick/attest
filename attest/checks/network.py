@@ -30,7 +30,9 @@ def check_net_02(data):
     if data is None:
         return {"id":"NET-02","status":"error","evidence":{"command": SS_COMMAND, "result": None},
                 "reason":"Listening ports could not be read from ss."}
-    exposed = [f"{p['address']}:{p['port']}" for p in data
+    # include the program name so nobody (human or AI) has to guess what is listening
+    exposed = [f"{p['address']}:{p['port']}" + (f" ({p['process']})" if p.get("process") else "")
+               for p in data
                if not is_loopback(p["address"]) and p["port"] not in ALLOWED_PORTS]
     evidence = {"unexpected_listeners": exposed, "allowed_ports": sorted(ALLOWED_PORTS)}
     if exposed:

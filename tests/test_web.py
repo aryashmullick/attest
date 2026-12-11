@@ -59,3 +59,29 @@ def test_evidence_is_html_escaped(client):
                                in_controls=[])
     assert "<script>alert(1)</script>" not in html
     assert "&lt;script&gt;" in html
+
+
+def test_explain_endpoint_returns_json_and_is_cached(client, monkeypatch):
+    import web.view as view
+    calls = []
+
+    def fake_explain(check, title):
+        calls.append(check["id"])
+        return {"risk": "r", "fix": "f", "source": "ai"}
+
+    monkeypatch.setattr(view, "explain", fake_explain)
+    monkeypatch.setattr(view, "_explain_cache", {})
+    for _ in range(2):
+        r = client.get("/scan/weak/check/SSH-01/explain")
+        assert r.status_code == 200 and r.get_json() == {"risk": "r", "fix": "f", "source": "ai"}
+    assert calls == ["SSH-01"]   # second request served from the cache
+
+
+@pytest.mark.parametrize("url", ["/scan/nope/check/SSH-01/explain", "/scan/weak/check/NOPE/explain"])
+def test_explain_endpoint_uses_the_same_allowlist(client, url):
+    assert client.get(url).status_code == 404
+
+
+def test_passing_check_has_no_ai_panel(client):
+    html = client.get("/scan/hardened/check/SSH-01").get_data(as_text=True)
+    assert "ai-panel" not in html

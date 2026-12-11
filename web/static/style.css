@@ -194,3 +194,9 @@ section + section { margin-top: 2rem; }
 }
 .callout.fail  { color: var(--text); border-color: var(--fail);  background: var(--fail-bg); }
 .callout.error { color: var(--text); border-color: var(--error); background: var(--error-bg); }
+
+/* ---------- AI explanation ---------- */
+.ai { border-style: dashed; }
+.ai dl { margin: 0.25rem 0 0.5rem; display: grid; grid-template-columns: 3.5rem 1fr; gap: 0.4rem 1rem; }
+.ai dt { color: var(--muted); font-size: 0.85rem; padding-top: 0.1rem; }
+.ai dd { margin: 0; }

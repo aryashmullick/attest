@@ -1,5 +1,8 @@
 """Shapes scan results for the templates: sorting, counting, formatting. No security decisions here."""
+import json
 from datetime import datetime
+
+from attest.llm import explain
 
 from attest.registry import REGISTRY, run_all
 from attest.scorecard import build, count, load_controls, load_frameworks
@@ -76,3 +79,15 @@ def check_context(snapshot, check_id):
                 for r in sorted(ctx["control_rows"], key=lambda r: r["id"])
                 if any(c["id"] == check_id for c in r["checks"])]
     return {**ctx, "check": check, "in_controls": controls}
+
+
+# Explanations take seconds, so each distinct result is explained once per server run.
+# The key includes status and evidence: if the machine changes, the explanation is redone.
+_explain_cache = {}
+
+
+def cached_explanation(check):
+    key = (check["id"], check["status"], json.dumps(check["evidence"], sort_keys=True))
+    if key not in _explain_cache:
+        _explain_cache[key] = explain(check, check["title"])
+    return _explain_cache[key]

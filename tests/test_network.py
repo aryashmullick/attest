@@ -199,15 +199,15 @@ def net_02_status(snapshot):
 
 
 def test_parser_splits_ipv4_address_and_port():
-    assert get_listening_ports(listening("0.0.0.0:22"), SS_COMMAND) == [{"address": "0.0.0.0", "port": "22"}]
+    assert get_listening_ports(listening("0.0.0.0:22"), SS_COMMAND) == [{"address": "0.0.0.0", "port": "22", "process": "x"}]
 
 
 def test_parser_splits_ipv6_at_the_last_colon():
-    assert get_listening_ports(listening("[::]:22"), SS_COMMAND) == [{"address": "::", "port": "22"}]
+    assert get_listening_ports(listening("[::]:22"), SS_COMMAND) == [{"address": "::", "port": "22", "process": "x"}]
 
 
 def test_parser_strips_interface_name():
-    assert get_listening_ports(listening("127.0.0.53%lo:53"), SS_COMMAND) == [{"address": "127.0.0.53", "port": "53"}]
+    assert get_listening_ports(listening("127.0.0.53%lo:53"), SS_COMMAND) == [{"address": "127.0.0.53", "port": "53", "process": "x"}]
 
 
 def test_parser_header_only_means_nothing_listening():
@@ -276,3 +276,19 @@ def test_weak_sample_fails_net_02():
 
 def test_hardened_sample_passes_net_02():
     assert net_02_status(load_snapshot("samples/hardened.json")) == "pass"
+
+
+def test_parser_reads_the_program_name():
+    out = get_listening_ports(load_snapshot("samples/weak.json"), SS_COMMAND)
+    assert {"address": "0.0.0.0", "port": "23", "process": "inetd"} in out
+
+
+def test_program_name_missing_without_root_is_none():
+    # without sudo, ss prints no Process column
+    stdout = SS_HEADER + "LISTEN 0      128   0.0.0.0:22   0.0.0.0:*\n"
+    assert get_listening_ports(snapshot_with_ss(stdout), SS_COMMAND) == [{"address": "0.0.0.0", "port": "22", "process": None}]
+
+
+def test_net_02_evidence_names_the_program():
+    r = check_net_02(get_listening_ports(load_snapshot("samples/weak.json"), SS_COMMAND))
+    assert sorted(r["evidence"]["unexpected_listeners"]) == ["0.0.0.0:23 (inetd)", "0.0.0.0:3306 (mysqld)"]

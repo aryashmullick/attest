@@ -1,8 +1,8 @@
-from flask import Flask, abort, render_template
+from flask import Flask, abort, jsonify, render_template
 import os
 import glob
 from attest.snapshot import load_snapshot
-from web.view import scan_context, control_context, check_context
+from web.view import cached_explanation, check_context, control_context, scan_context
 
 app = Flask(__name__)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -47,3 +47,12 @@ def scan_check(name, check_id):
     if ctx is None:
         abort(404)
     return render_template("check.html", name=name, snapshots=sorted(paths), **ctx)
+
+@app.route("/scan/<name>/check/<check_id>/explain")
+def scan_check_explain(name, check_id):
+    # same allowlist checks as the page itself; returns JSON for the page's script
+    paths, snap = load_by_name(name)
+    ctx = check_context(snap, check_id)
+    if ctx is None:
+        abort(404)
+    return jsonify(cached_explanation(ctx["check"]))
