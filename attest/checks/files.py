@@ -1,8 +1,8 @@
 from attest.snapshot import get_file_meta, load_snapshot
 
 FILE_CHECKS = [
-    {"id":"FILE-01","path":"/etc/shadow","owner":"root","mode":"0640"},
-    {"id":"FILE-02","path":"/etc/passwd","owner":"root","mode":"0644"},
+    {"id":"FILE-01","path":"/etc/shadow","owner":"root","mode":"0640","title":"Shadow file locked down (root, 0640 or stricter)"},
+    {"id":"FILE-02","path":"/etc/passwd","owner":"root","mode":"0644","title":"Passwd file not writable by others (root, 0644 or stricter)"},
 ]
 
 def check_file(data,check):

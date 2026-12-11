@@ -1,9 +1,9 @@
 import attest.snapshot as s
 
 SSH_CHECKS = [
-    {"id":"SSH-01","setting":"permitrootlogin","expected":"no"},
-    {"id":"SSH-02","setting":"passwordauthentication","expected":"no"},
-    {"id":"SSH-03","setting":"permitemptypasswords","expected":"no"},
+    {"id":"SSH-01","setting":"permitrootlogin","expected":"no","title":"Root login disabled"},
+    {"id":"SSH-02","setting":"passwordauthentication","expected":"no","title":"Password authentication disabled"},
+    {"id":"SSH-03","setting":"permitemptypasswords","expected":"no", "title":"Empty passwords not allowed"},
 ]
 
 def check_setting_equals(ssh_data:dict ,check:dict):

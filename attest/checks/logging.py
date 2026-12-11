@@ -1,5 +1,7 @@
 from attest.snapshot import load_snapshot, get_command
 
+FAIL2BAN_COMMAND = "systemctl is-active fail2ban"
+
 def check_log_02(data):
     if data is None: return {"id":"LOG-02","status":"error"}
     if data["status"] == "ok":

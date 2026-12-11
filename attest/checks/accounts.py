@@ -1,5 +1,7 @@
 from attest.snapshot import load_snapshot, get_passwd_accounts, get_shadow, get_config_values, get_sudoers_data
 
+LOGIN_DEFS_FILE = "/etc/login.defs"
+PWQUALITY_FILE = "/etc/security/pwquality.conf"
 MAX_PASSWORD_DAYS = 365
 MIN_PASSWORD_LENGTH = 14
 

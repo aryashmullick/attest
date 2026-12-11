@@ -1,11 +1,8 @@
-# Private: application strategy, drafts and Claude context. Never publish these.
 _private/
 .claude/
 
-# Real machine snapshots can contain sensitive system details. Only synthetic samples/ go in git.
 snapshots/
 
-# Official CIS mapping: licensed, download it yourself (see README)
 data/reference/
 
 # Python
