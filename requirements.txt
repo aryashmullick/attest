@@ -3,3 +3,5 @@ pyyaml
 flask
 ollama
 pydantic
+openpyxl
+scikit-learn
