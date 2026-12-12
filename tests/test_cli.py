@@ -33,8 +33,8 @@ def test_scan_prints_both_framework_scorecards_with_coverage(capsys):
     out = capsys.readouterr().out
     assert "NIST Cybersecurity Framework 2.0: 7/7 met" in out
     assert "covers 7 of 106 requirements" in out
-    assert "CSA Cyber Essentials (2025): 7/7 met" in out
-    assert "covers 7 of 75 requirements" in out
+    assert "CSA Cyber Essentials (2025): 8/8 met" in out
+    assert "covers 8 of 75 requirements" in out
     assert "[PASS]  CC-06" in out
 
 

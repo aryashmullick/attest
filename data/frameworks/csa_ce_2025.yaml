@@ -32,3 +32,7 @@ requirements:
   - id: A.7.4 (c)
     text: Automatic updates are enabled for critical patches where feasible (paraphrased)
     controls: [CC-07]
+
+  - id: A.7.4 (a)
+    text: Critical security patches are applied promptly, from trusted sources (paraphrased)
+    controls: [CC-07]
