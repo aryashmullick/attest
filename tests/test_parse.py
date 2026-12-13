@@ -1,7 +1,7 @@
 """Log parser: prefix split and message patterns, on hand-written lines shaped like real sshd logs."""
 import pytest
 
-from attest.logs.parse import parse_line, parse_message
+from attest.logs.parse import parse_event, parse_file, parse_line, parse_message
 
 PREFIX = "Dec 10 06:55:46 LabSZ sshd[24200]: "
 
@@ -52,9 +52,11 @@ def test_message_types_and_fields(message, expected):
         assert e[key] == value
 
 
-def test_invalid_user_flag():
-    assert event("Failed password for invalid user bob from 1.2.3.4 port 22 ssh2")["invalid"]
-    assert not event("Failed password for root from 1.2.3.4 port 22 ssh2")["invalid"]
+def test_invalid_user_flag_is_a_bool():
+    assert event("Failed password for invalid user bob from 1.2.3.4 port 22 ssh2")["invalid_user"] is True
+    assert event("Failed password for root from 1.2.3.4 port 22 ssh2")["invalid_user"] is False
+    assert event("message repeated 5 times: [ Failed password for invalid user bob from 1.2.3.4 port 22]")["invalid_user"] is True
+    assert "invalid" not in event("Failed password for root from 1.2.3.4 port 22 ssh2")
 
 
 def test_username_with_leading_space():
@@ -88,3 +90,24 @@ def test_every_event_has_type_and_count():
     for m in ["Invalid user bob from 1.2.3.4", "something else entirely"]:
         e = event(m)
         assert "type" in e and "count" in e
+
+
+# ---------- parse_event / parse_file ----------
+
+def test_parse_event_merges_prefix_and_message_fields():
+    e = parse_event("Dec 10 06:55:48 LabSZ sshd[24200]: Failed password for root from 1.2.3.4 port 22 ssh2")
+    assert e["time"] == "06:55:48" and e["pid"] == "24200"
+    assert e["type"] == "failed_password" and e["ip"] == "1.2.3.4" and e["count"] == 1
+
+
+def test_parse_event_on_garbage():
+    assert parse_event("garbage") == {"type": "unparsed", "count": 1}
+
+
+def test_parse_file_keeps_one_event_per_line(tmp_path):
+    log = tmp_path / "auth.log"
+    log.write_text(
+        "Dec 10 06:55:46 LabSZ sshd[1]: Invalid user bob from 1.2.3.4\n"
+        "garbage\n"
+        "Dec 10 06:55:47 LabSZ sshd[1]: something else\n", encoding="utf-8")
+    assert [e["type"] for e in parse_file(log)] == ["invalid_user", "unparsed", "other"]

@@ -32,13 +32,27 @@ def parse_message(message):
             d = {"type":t,"count":1}
             d.update(m.groupdict())
             d["count"] = int(d["count"])
+            if "invalid" in d:
+                # the group holds "invalid user " or None; the rules only need yes/no
+                d["invalid_user"] = d.pop("invalid") is not None
             return d
     return {"type":"other","count":1}
 
+def parse_event(line):
+    """One log line -> one event: the prefix fields (time, host, pid...) plus the message's type and fields."""
+    prefix = parse_line(line)
+    event = parse_message(prefix["message"])
+    if prefix["message"] is None:
+        return event
+    return {**prefix, **event}
+
+def parse_file(path):
+    """Every line of a log file as an event, in order (one event per line, unparsed ones included)."""
+    with open(path, "r", encoding="utf-8") as f:
+        return [parse_event(line.rstrip("\n")) for line in f]
+
 if __name__ == "__main__":
-    with open("data/logs/OpenSSH_2k.log","r",encoding='utf-8') as f:
-        for line in f.readlines():
-            m = parse_line(line)
-            event = parse_message(m["message"])
-            if event:
-                print(event)
+    from collections import Counter
+    events = parse_file("data/logs/OpenSSH_2k.log")
+    print(Counter(e["type"] for e in events))
+    print(events[0])
