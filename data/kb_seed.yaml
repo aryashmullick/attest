@@ -1,0 +1,44 @@
+# Fix notes for the knowledge base: what to do about each incident type, and which Attest checks
+# are relevant. Loaded into SQLite by `python -m attest.logs.kb`. Draft by Claude: review and
+# rewrite in your own words; these are what the agent will quote as "how this was fixed before".
+
+notes:
+  - incident_type: brute_force
+    title: Turn off password logins for SSH
+    fix: Set PasswordAuthentication no and use SSH keys, so guessing passwords cannot work at all.
+    checks: [SSH-02]
+
+  - incident_type: brute_force
+    title: Ban IPs that keep failing
+    fix: Run fail2ban with an sshd jail, so an IP is blocked after a few failures instead of trying hundreds of times.
+    checks: [LOG-02, SSH-04]
+
+  - incident_type: brute_force
+    title: Stop direct root logins
+    fix: Set PermitRootLogin no; attackers almost always target root, and admins should log in as themselves and use sudo.
+    checks: [SSH-01]
+
+  - incident_type: password_spraying
+    title: Make every password hard to guess
+    fix: Enforce a minimum length of 14 with pam_pwquality; spraying tries a few common passwords on many accounts, so one weak account is enough.
+    checks: [ACC-04, SSH-02]
+
+  - incident_type: password_spraying
+    title: Limit who can reach SSH
+    fix: Default-deny incoming traffic and allow SSH only from known networks, so the spray never reaches the login prompt.
+    checks: [NET-01, NET-02]
+
+  - incident_type: suspected_compromise
+    title: Treat the account as compromised
+    fix: Lock the account, check its recent logins (last, journalctl), look for new SSH keys in authorized_keys and new sudo rights, then reset the password.
+    checks: [ACC-05, ACC-01]
+
+  - incident_type: user_enumeration
+    title: Hide which usernames exist
+    fix: Disable password logins and ban repeat offenders; probing usernames is usually the first stage of a brute-force or spraying attack.
+    checks: [SSH-02, LOG-02]
+
+  - incident_type: background
+    title: No action beyond normal monitoring
+    fix: Low-volume failures are internet background noise; make sure the host is hardened (password logins off, fail2ban on) and move on.
+    checks: [SSH-02, LOG-02]
