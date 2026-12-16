@@ -50,7 +50,7 @@ python -m attest scan snapshots/local.json
 ```
 Linux machine ──collector──> snapshot.json ──16 checks──> check results
                                                               │
-                         data/taxonomy.yaml (8 common controls)
+                         data/taxonomy.yaml (9 common controls)
                                                               │
                                 data/frameworks/nist_csf_2.yaml     data/frameworks/csa_ce_2025.yaml
                                                               ▼
