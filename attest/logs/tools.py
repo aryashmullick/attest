@@ -48,7 +48,7 @@ class Toolbox:
 
     def search_kb(self,incident_type):
         if incident_type not in INCIDENT_TYPES:
-            raise ToolError(f"unknown incident_type {incident_type}")
+            raise ToolError(f"unknown incident_type {incident_type!r}; must be one of {list(INCIDENT_TYPES)}")
 
         return search(self.kb,incident_type)
     

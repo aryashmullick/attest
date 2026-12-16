@@ -1,0 +1,15 @@
+Dec 12 03:14:10 testhost sshd[4100]: Failed password for deploy from 203.0.113.50 port 40100 ssh2
+Dec 12 03:14:11 testhost sshd[4100]: Received disconnect from 203.0.113.50: 11: Bye Bye [preauth]
+Dec 12 03:14:13 testhost sshd[4101]: Failed password for deploy from 203.0.113.50 port 40101 ssh2
+Dec 12 03:14:14 testhost sshd[4101]: Received disconnect from 203.0.113.50: 11: Bye Bye [preauth]
+Dec 12 03:14:16 testhost sshd[4102]: Failed password for deploy from 203.0.113.50 port 40102 ssh2
+Dec 12 03:14:17 testhost sshd[4102]: Received disconnect from 203.0.113.50: 11: Bye Bye [preauth]
+Dec 12 03:14:19 testhost sshd[4103]: Failed password for deploy from 203.0.113.50 port 40103 ssh2
+Dec 12 03:14:20 testhost sshd[4103]: Received disconnect from 203.0.113.50: 11: Bye Bye [preauth]
+Dec 12 03:14:22 testhost sshd[4104]: Failed password for deploy from 203.0.113.50 port 40104 ssh2
+Dec 12 03:14:23 testhost sshd[4104]: Received disconnect from 203.0.113.50: 11: Bye Bye [preauth]
+Dec 12 03:14:25 testhost sshd[4105]: Failed password for deploy from 203.0.113.50 port 40105 ssh2
+Dec 12 03:14:26 testhost sshd[4105]: Received disconnect from 203.0.113.50: 11: Bye Bye [preauth]
+Dec 12 03:14:40 testhost sshd[4110]: Accepted password for deploy from 203.0.113.50 port 40120 ssh2
+Dec 12 03:14:40 testhost sshd[4110]: pam_unix(sshd:session): session opened for user deploy by (uid=0)
+Dec 12 03:22:05 testhost sshd[4110]: pam_unix(sshd:session): session closed for user deploy

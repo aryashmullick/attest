@@ -1,0 +1,24 @@
+Dec 12 05:40:00 testhost sshd[5200]: Invalid user oracle from 198.51.100.7
+Dec 12 05:40:01 testhost sshd[5200]: Received disconnect from 198.51.100.7: 11: Bye Bye [preauth]
+Dec 12 05:40:04 testhost sshd[5201]: Invalid user postgres from 198.51.100.7
+Dec 12 05:40:05 testhost sshd[5201]: Received disconnect from 198.51.100.7: 11: Bye Bye [preauth]
+Dec 12 05:40:08 testhost sshd[5202]: Invalid user git from 198.51.100.7
+Dec 12 05:40:09 testhost sshd[5202]: Received disconnect from 198.51.100.7: 11: Bye Bye [preauth]
+Dec 12 05:40:12 testhost sshd[5203]: Invalid user jenkins from 198.51.100.7
+Dec 12 05:40:13 testhost sshd[5203]: Received disconnect from 198.51.100.7: 11: Bye Bye [preauth]
+Dec 12 05:40:16 testhost sshd[5204]: Invalid user hadoop from 198.51.100.7
+Dec 12 05:40:17 testhost sshd[5204]: Received disconnect from 198.51.100.7: 11: Bye Bye [preauth]
+Dec 12 05:40:20 testhost sshd[5205]: Invalid user tomcat from 198.51.100.7
+Dec 12 05:40:21 testhost sshd[5205]: Received disconnect from 198.51.100.7: 11: Bye Bye [preauth]
+Dec 12 05:40:24 testhost sshd[5206]: Invalid user ubnt from 198.51.100.7
+Dec 12 05:40:25 testhost sshd[5206]: Received disconnect from 198.51.100.7: 11: Bye Bye [preauth]
+Dec 12 05:40:28 testhost sshd[5207]: Invalid user pi from 198.51.100.7
+Dec 12 05:40:29 testhost sshd[5207]: Received disconnect from 198.51.100.7: 11: Bye Bye [preauth]
+Dec 12 05:40:32 testhost sshd[5208]: Invalid user test from 198.51.100.7
+Dec 12 05:40:33 testhost sshd[5208]: Received disconnect from 198.51.100.7: 11: Bye Bye [preauth]
+Dec 12 05:40:36 testhost sshd[5209]: Invalid user guest from 198.51.100.7
+Dec 12 05:40:37 testhost sshd[5209]: Received disconnect from 198.51.100.7: 11: Bye Bye [preauth]
+Dec 12 05:40:40 testhost sshd[5210]: Invalid user ftp from 198.51.100.7
+Dec 12 05:40:41 testhost sshd[5210]: Received disconnect from 198.51.100.7: 11: Bye Bye [preauth]
+Dec 12 05:40:44 testhost sshd[5211]: Invalid user minecraft from 198.51.100.7
+Dec 12 05:40:45 testhost sshd[5211]: Received disconnect from 198.51.100.7: 11: Bye Bye [preauth]
