@@ -210,7 +210,7 @@ def fallback_diagnosis(incident, toolbox: Toolbox):
     evidence_lines = [l["line_no"] for l in incident_events["lines"][:5]]
     titles = [f["title"] for f in config_findings if f["id"] in linked]
     if linked:
-        root_cause = f"{incident['reason']}. Failed checks that allowed it: {', '.join(titles)}."
+        root_cause = f"{incident['reason']}. Missing protections on this host: {', '.join(titles)}."
     else:
         root_cause = f"{incident['reason']}. No related configuration weakness found on this host."
     if not recommended_fixes:
