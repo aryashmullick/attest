@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Incidents · {{ name }} · Attest{% endblock %}
+{% block body_class %}dash{% endblock %}
+{% block main_class %}dash-main{% endblock %}
+
+{% block topbar %}
+  <nav class="views" aria-label="Views">
+    <a href="/scan/{{ name }}">Posture</a>
+    <a href="/scan/{{ name }}/incidents" aria-current="page">Incidents</a>
+  </nav>
+  <div class="tb-group">
+    <label class="tb-field">
+      <span class="tb-label">Host</span>
+      <select id="snapshot-picker">
+        {% for s in snapshots %}<option value="{{ s }}" {% if s == name %}selected{% endif %}>{{ s }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="tb-field">
+      <span class="tb-label">Log</span>
+      <select id="log-picker">
+        {% for key, l in logs.items() %}<option value="{{ key }}" {% if key == log %}selected{% endif %}>{{ l.label }}</option>{% endfor %}
+      </select>
+    </label>
+  </div>
+  <label class="search">
+    <svg class="icon"><use href="#i-search"/></svg>
+    <input id="search" type="search" placeholder="Filter by IP, id or type" autocomplete="off" spellcheck="false" aria-label="Filter incidents">
+    <kbd>/</kbd>
+  </label>
+{% endblock %}
+
+{% block content %}
+<section class="summary" aria-label="Summary">
+  <div class="sum-cell">
+    <div class="sum-head">Incidents</div>
+    <div class="sum-value"><span class="num">{{ attacks }}</span><span class="of">attacks · {{ rows|length - attacks }} background</span></div>
+    <div class="bar sev-bar" role="img" aria-label="{% for s, n in sev_counts.items() if n %}{{ n }} {{ s }}{{ ', ' if not loop.last }}{% endfor %}">
+      {% for s, n in sev_counts.items() if n %}<span class="seg sev-{{ s }}" style="--share: {{ n / rows|length }}"></span>{% endfor %}
+    </div>
+    <div class="sum-foot sev-legend">{% for s, n in sev_counts.items() if n %}<span><span class="sdot sev-{{ s }}"></span>{{ n }} {{ s }}</span>{% endfor %}</div>
+  </div>
+  <div class="sum-cell">
+    <div class="sum-head">Failed logins</div>
+    <div class="sum-value"><span class="num">{{ '{:,}'.format(total_failures) }}</span></div>
+    <div class="sum-foot">{% if top_ip %}Most from <span class="mono">{{ top_ip }}</span> ({{ top_failures }}){% else %}None in this log{% endif %}</div>
+  </div>
+  <div class="sum-cell">
+    <div class="sum-head">Diagnosed</div>
+    <div class="sum-value"><span class="num">{{ stored }}</span><span class="of">/ {{ rows|length }} stored</span></div>
+    <div class="sum-foot">{{ stored_agent }} by the agent, {{ stored - stored_agent }} by the fallback template. The rest run live when opened.</div>
+  </div>
+  <div class="sum-cell machine">
+    <div class="sum-head">Judged against</div>
+    <div class="sum-value"><span class="host">{{ meta.get('hostname') or name }}</span></div>
+    <div class="sum-foot">{{ check_counts.get('fail', 0) }} failing checks · scanned {{ scanned_at }}</div>
+  </div>
+</section>
+
+<div class="workspace incidents-ws">
+  <section class="pane" aria-labelledby="queue-title">
+    <header class="pane-head">
+      <h2 id="queue-title">Queue</h2>
+      <div class="seg-ctrl" role="tablist" aria-label="Filter incidents">
+        <button type="button" role="tab" data-kind="attacks" aria-selected="true">Attacks <span class="n">{{ attacks }}</span></button>
+        <button type="button" role="tab" data-kind="all" aria-selected="false">All <span class="n">{{ rows|length }}</span></button>
+        <button type="button" role="tab" data-kind="pending" aria-selected="false">Not diagnosed <span class="n">{{ rows|length - stored }}</span></button>
+      </div>
+    </header>
+    <div class="queue-wrap">
+      <table class="queue" id="queue">
+        <thead>
+          <tr>
+            <th scope="col">Severity</th>
+            <th scope="col">Incident</th>
+            <th scope="col">Source IP</th>
+            <th scope="col" class="c-num">Failed</th>
+            <th scope="col" class="c-num">Users</th>
+            <th scope="col">Started</th>
+            <th scope="col" class="c-dx" title="Diagnosis">Dx</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in rows %}
+            <tr class="qrow" tabindex="-1" aria-selected="false" data-id="{{ r.id }}" data-type="{{ r.type }}"
+                data-dx="{{ r.diagnosis or '' }}" data-search="{{ (r.id ~ ' ' ~ r.ip ~ ' ' ~ r.type_label ~ ' ' ~ r.severity)|lower }}">
+              <td><span class="sev sev-{{ r.severity }}">{{ r.severity }}</span></td>
+              <td><span class="id">{{ r.id }}</span> <span class="q-type">{{ r.type_label }}</span></td>
+              <td class="mono">{{ r.ip }}</td>
+              <td class="c-num">{{ r.failures or '' }}</td>
+              <td class="c-num">{{ r.users or '' }}</td>
+              <td class="muted nowrap">{{ r.start }} <span class="q-dur">· {{ r.duration }}</span></td>
+              <td class="c-dx"><span class="dx dx-{{ r.diagnosis or 'none' }}" title="{{ {'agent': 'Diagnosed by the agent', 'fallback': 'Diagnosed by the fallback template'}.get(r.diagnosis, 'Not diagnosed yet: runs live when opened') }}"></span></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p class="empty" id="queue-empty" hidden>No incident matches. Press <kbd>Esc</kbd> to clear.</p>
+    </div>
+    <p class="matrix-legend">
+      <span><span class="dx dx-agent"></span>Agent</span>
+      <span><span class="dx dx-fallback"></span>Fallback</span>
+      <span><span class="dx dx-none"></span>Not yet</span>
+      <span class="muted">Type and severity come from fixed rules.</span>
+    </p>
+  </section>
+
+  <section class="pane" aria-label="Incident detail">
+    <article class="detail" id="detail" aria-live="polite">
+      <p class="detail-placeholder">Select an incident.</p>
+    </article>
+  </section>
+</div>
+
+<script id="inc-data" type="application/json">{{ {"name": name, "log": log, "checks": checks_brief}|tojson }}</script>
+<script src="{{ url_for('static', filename='incidents.js') }}" defer></script>
+{% endblock %}
+
+{% block footer %}
+<footer class="keys" aria-label="Keyboard shortcuts">
+  <span><kbd>j</kbd><kbd>k</kbd> move</span>
+  <span><kbd>/</kbd> search</span>
+  <span><kbd>1</kbd>–<kbd>3</kbd> filter</span>
+  <span><kbd>Esc</kbd> clear</span>
+</footer>
+{% endblock %}

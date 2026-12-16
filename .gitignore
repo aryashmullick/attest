@@ -18,3 +18,5 @@ __pycache__/
 .vscode
 PRODUCT.md
 .impeccable/
+
+data/diagnoses/

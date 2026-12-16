@@ -213,3 +213,78 @@ def fleet_context(snapshots):
         "total_checks": sum(m["total"] for m in machines),
         "latest": max((m for m in machines if m["timestamp"]), key=lambda m: m["timestamp"], default=None),
     }
+
+
+# ---------------- incidents ----------------
+SEVERITY_ORDER = ["critical", "high", "medium", "low", "info"]
+TYPE_LABELS = {
+    "suspected_compromise": "Suspected compromise",
+    "password_spraying": "Password spraying",
+    "brute_force": "Brute force",
+    "user_enumeration": "Username probing",
+    "background": "Background noise",
+}
+MAX_EVENTS_SHOWN = 400
+
+
+def _fmt_clock(dt):
+    return f"{dt:%b %d %H:%M:%S}"
+
+
+def _duration(start, end):
+    s = int((end - start).total_seconds())
+    return f"{s // 60}m {s % 60:02d}s" if s >= 60 else f"{s}s"
+
+
+def incident_row(inc, stored):
+    return {
+        "id": inc["id"], "type": inc["type"], "type_label": TYPE_LABELS.get(inc["type"], inc["type"]),
+        "severity": inc["severity"], "sev_rank": SEVERITY_ORDER.index(inc["severity"]),
+        "ip": inc["ip"], "failures": inc["failures"], "users": len(inc["usernames"]),
+        "accepted": len(inc["accepted"]), "events": len(inc["events"]),
+        "start": _fmt_clock(inc["start"]), "duration": _duration(inc["start"], inc["end"]),
+        "reason": inc["reason"],
+        "diagnosis": stored.get("source") if stored else None,
+    }
+
+
+def incidents_context(snapshot, incidents, store, log):
+    """The incident queue for one log, judged against one host's scan."""
+    ctx = scan_context(snapshot)
+    rows = [incident_row(i, store.get(f"{log}/{i['id']}")) for i in incidents]
+    # triage order: most severe first, then the biggest, then time
+    rows.sort(key=lambda r: (r["sev_rank"], -r["failures"], r["id"]))
+    sev_counts = {s: sum(1 for r in rows if r["severity"] == s) for s in SEVERITY_ORDER}
+    stored_rows = [r for r in rows if r["diagnosis"]]
+    top = max(incidents, key=lambda i: i["failures"], default=None)
+    return {
+        **ctx,
+        "rows": rows,
+        "sev_counts": sev_counts,
+        "attacks": sum(1 for r in rows if r["type"] != "background"),
+        "total_failures": sum(i["failures"] for i in incidents),
+        "top_ip": top["ip"] if top and top["failures"] else None,
+        "top_failures": top["failures"] if top else 0,
+        "stored": len(stored_rows),
+        "stored_agent": sum(1 for r in stored_rows if r["diagnosis"] == "agent"),
+        "checks_brief": {c["id"]: {"title": c["title"], "status": c["status"]} for c in ctx["checks"]},
+    }
+
+
+def incident_detail(inc, stored):
+    """One incident for the detail pane. Log text is attacker-controlled: the page inserts it as text."""
+    cited = set(stored["diagnosis"]["evidence_lines"]) if stored else set()
+    events = inc["events"]
+    shown = events[:MAX_EVENTS_SHOWN]
+    # never hide a line the diagnosis cites, even past the cap
+    shown += [e for e in events[MAX_EVENTS_SHOWN:] if e["line_no"] in cited]
+    return {
+        **incident_row(inc, stored),
+        "end": _fmt_clock(inc["end"]),
+        "usernames": inc["usernames"][:30],
+        "more_usernames": max(0, len(inc["usernames"]) - 30),
+        "lines": [{"n": e["line_no"], "time": e.get("time", ""), "type": e["type"], "text": e["message"],
+                   "cited": e["line_no"] in cited} for e in shown],
+        "hidden_lines": len(events) - len(shown),
+        "stored": stored,
+    }

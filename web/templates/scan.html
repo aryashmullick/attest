@@ -6,6 +6,10 @@
 {% macro status_label(st) -%}{{ "Can't check" if st == 'error' else st|capitalize }}{%- endmacro %}
 
 {% block topbar %}
+  <nav class="views" aria-label="Views">
+    <a href="/scan/{{ name }}" aria-current="page">Posture</a>
+    <a href="/scan/{{ name }}/incidents">Incidents</a>
+  </nav>
   <div class="tb-group">
     <label class="tb-field">
       <span class="tb-label">Snapshot</span>
@@ -65,7 +69,7 @@
 
   <div class="sum-cell machine">
     <div class="sum-head">Machine</div>
-    <div class="sum-value"><span class="host">{{ meta.get('hostname', 'unknown') }}</span></div>
+    <div class="sum-value"><span class="host">{{ meta.get('hostname') or name }}</span></div>
     <div class="sum-foot">Scanned {{ scanned_at }}</div>
     {% if meta.get('note') %}<div class="sum-foot">{{ meta.note }}</div>{% endif %}
   </div>
