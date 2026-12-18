@@ -8,6 +8,10 @@ It also investigates SSH attacks in the machine's logs: rules group and classify
 
 **AI you can trust: rules and humans decide, the AI investigates and explains.** Every pass/fail and every attack type comes from a rule. The AI only explains and suggests, its answers are checked by code before anyone sees them, and every AI feature still works with the model switched off.
 
+![Incident queue: a password-spraying attack diagnosed by the local agent, citing log lines and the failed checks that let it through](docs/img/incidents.png)
+
+> Educational demo built in December 2026. It is not a certified compliance tool or a production SOC tool: the scorecards cover only the parts of each framework a machine scan can evidence.
+
 ## Try it in 10 seconds
 
 Requires Python 3.12+. No root access or Linux server is needed: the repo includes two synthetic snapshots.
@@ -89,6 +93,10 @@ flask --app web.app run      # then open http://127.0.0.1:5000
 
 - **Posture:** scorecard → control → check → the evidence the rule used, for every snapshot in `samples/` and `snapshots/`.
 - **Incidents:** a queue of SSH incidents sorted by severity, with a detail pane showing the diagnosis, the cited log lines and the agent's full audit trail. Keyboard: `j`/`k` to move, `/` to search.
+
+![Posture view of the real WSL machine before hardening: controls mapped to NIST CSF and CSA CE, with the evidence behind each finding](docs/img/scan.png)
+
+![Fleet view: synthetic samples and real before/after scans side by side](docs/img/fleet.png)
 
 AI output needs [Ollama](https://ollama.com) running locally. Without it, every page still works and shows the template answers.
 
